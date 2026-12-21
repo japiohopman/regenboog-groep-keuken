@@ -29,6 +29,7 @@ export interface DailyPlan {
   mealType: MealType;
   menu: string;
   separateMenu: string;
+  dessert: string;
   note: string;
   status: DayStatus;
   ingredients: Ingredient[];

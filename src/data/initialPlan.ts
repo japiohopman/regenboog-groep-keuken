@@ -30,6 +30,7 @@ function day(
     mealType,
     menu,
     separateMenu: "",
+    dessert: "",
     note,
     status: "idee",
     ingredients: [],

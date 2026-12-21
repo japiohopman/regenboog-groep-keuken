@@ -51,7 +51,7 @@ function NumberField({
     <label className="number-field">
       <span>{label}</span>
       <span className="number-input-wrap">
-        <input type="number" min="0" step="1" value={value}
+        <input type="number" min="0" step="any" value={value}
           onChange={(event) => onChange(Math.max(0, Number(event.target.value) || 0))} />
         <small>{suffix}</small>
       </span>
@@ -74,7 +74,6 @@ function App() {
 
   const selectedDay = data.days.find((day) => day.date === selectedDate) ?? data.days[0];
   const settings = data.settings;
-  const activePeople = peopleForDay(selectedDay, settings);
   const totalPeriodPortions = periodPortions(data.days, settings);
   const totalSoupDays = data.days.filter((day) => day.mealType === "maaltijdsoep").length;
   const shopping = useMemo(() => shoppingTotals(data.days, settings), [data.days, settings]);
@@ -370,6 +369,8 @@ function Planning({
             <label className="field-label" htmlFor="separate-menu">Aparte maaltijd (28 personen)</label>
             <input id="separate-menu" className="text-input" placeholder="Vul het aparte gerecht in" value={selectedDay.separateMenu} onChange={(event) => onUpdate(selectedDay.date, { separateMenu: event.target.value })} />
             <p className="microcopy">Op zaterdag worden aparte porties automatisch op 0 gezet. De eisen van de aparte groep zijn nog niet vastgelegd.</p>
+            <label className="field-label" htmlFor="dessert">Toetje (optioneel)</label>
+            <input id="dessert" className="text-input" placeholder="Bijv. yoghurt, fruit of vla" value={selectedDay.dessert} onChange={(event) => onUpdate(selectedDay.date, { dessert: event.target.value })} />
             <label className="field-label" htmlFor="day-note">Keukennotities</label>
             <textarea id="day-note" className="text-area" rows={3} value={selectedDay.note} onChange={(event) => onUpdate(selectedDay.date, { note: event.target.value })} placeholder="Voorbereiding, bijzonderheden of serveerwijze..." />
             <div className="editor-bottom-row">
