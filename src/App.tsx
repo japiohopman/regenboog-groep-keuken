@@ -513,7 +513,7 @@ function ShoppingList({
     if (rows.length === 0) return;
     const lines = [["Ingrediënt", "Categorie", "Hoeveelheid (kg)", "Dagen"], ...rows.map((item) => [item.name, item.category, (item.grams / 1000).toLocaleString("nl-NL", { maximumFractionDigits: 2 }), item.dates.join(", ")])];
     const csv = lines.map((row) => row.map((cell) => '"' + String(cell).replace(/"/g, '""') + '"').join(";")).join("\r\n");
-    const blob = new Blob(["\\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+    const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
