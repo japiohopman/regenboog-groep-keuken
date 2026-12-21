@@ -37,6 +37,23 @@ De GitHub Pages-workflow staat in \`.github/workflows/pages.yml\`. De repository
 
 De aantallen en menu's zijn uitgangspunten en voorstellen. Controleer en bevestig aantallen, aparte menu's, recepturen, allergenen en bestellingen vóór uitvoering.
 
+## Wat zit in de eerste versie
+
+- Dagplanning voor 25 december 2026 t/m 4 januari 2027, inclusief Harira op 27 december en een tweede maaltijdsoep op 3 januari.
+- Regulier en apart menu per dag, plus een optioneel toetje en keukennotities.
+- Normale bezetting en een aanpasbaar vorstscenario.
+- Portiecalculator, rijstcalculator en berekening op basis van gemarkeerde rijstdagen.
+- Ingrediënten per persoon, gecombineerd per periode of voor de kerstorder van 25–27 december.
+- CSV-export, printweergave en dagelijkse mise-en-place-checklist.
+
+## Kwaliteitscontrole
+
+Bij elke push naar `main` en bij pull requests voert GitHub Actions een TypeScript-controle en productiebouw uit. De Pages-deployworkflow is handmatig te starten zodra Pages voor deze repository is toegestaan en ingesteld.
+
+## Projectstructuur
+
+Zie [Architectuur](docs/architecture.md) en [Keukenregels en rekenmodel](docs/keukenregels.md).
+
 ## Bewaren van gegevens
 
 De eerste versie bewaart wijzigingen lokaal in de browser. Gebruik **Export** regelmatig om een JSON-back-up te maken. Browsergegevens worden niet automatisch gedeeld tussen apparaten en worden niet centraal opgeslagen.
