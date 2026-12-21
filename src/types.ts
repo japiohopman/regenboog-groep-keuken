@@ -28,6 +28,7 @@ export interface DailyPlan {
   weekday: string;
   mealType: MealType;
   usesRice: boolean;
+  riceScope: IngredientScope;
   menu: string;
   separateMenu: string;
   dessert: string;

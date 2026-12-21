@@ -1,4 +1,4 @@
-import type { AppSettings, DailyPlan, PrepTask } from "../types";
+import type { AppSettings, DailyPlan, IngredientScope, PrepTask } from "../types";
 
 const commonTasks = [
   "Voorraad en levering controleren",
@@ -29,6 +29,7 @@ function day(
     weekday,
     mealType,
     usesRice: menu.toLocaleLowerCase().includes("rijst") || menu.toLocaleLowerCase().includes("moksi alesi"),
+    riceScope: "regular" as IngredientScope,
     menu,
     separateMenu: "",
     dessert: "",
@@ -41,8 +42,8 @@ function day(
 
 export const initialDays: DailyPlan[] = [
   day("2026-12-25", "Vrijdag", "Menu nog te bepalen", "daghap", "Vrijdag 25 december is eerste kerstdag. Kerstmenu nog kiezen."),
-  day("2026-12-26", "Zaterdag", "Surinaamse kip ketjap met moksi alesi", "daghap", "Tweede kerstdag. Receptbasis voor 75 reguliere porties; bij vorst opschalen naar 222. Aparte groep vervalt op zaterdag."),
-  day("2026-12-27", "Zondag", "Harira met Turks brood en yoghurt-tahindip", "maaltijdsoep", "Linzen, kikkererwten en paprikapoeder. Receptbasis voor 75 reguliere porties; aparte 28 nog apart afstemmen. Bron en schaalhoeveelheden: docs/recepten-kerstperiode.md."),
+  day("2026-12-26", "Zaterdag", "Surinaamse kip ketjap met moksi alesi", "daghap", "Tweede kerstdag. Receptbasis voor 82 reguliere porties; bij vorst opschalen naar 222. Aparte groep vervalt op zaterdag."),
+  day("2026-12-27", "Zondag", "Harira met Turks brood en yoghurt-tahindip", "maaltijdsoep", "Linzen, kikkererwten en paprikapoeder. Receptbasis voor 82 reguliere porties; aparte 28 nog apart afstemmen. Bron en schaalhoeveelheden: docs/recepten-kerstperiode.md."),
   day("2026-12-28", "Maandag", "Hachee met aardappelpuree en rode kool"),
   day("2026-12-29", "Dinsdag", "Kip-kerrie met rijst en groenten"),
   day("2026-12-30", "Woensdag", "Aardappel-preischotel met gehakt", "daghap", "Bestelling/levering voor de jaarwisseling tijdig afstemmen."),
@@ -55,7 +56,7 @@ export const initialDays: DailyPlan[] = [
 
 export const initialSettings: AppSettings = {
   scenario: "normal",
-  standardPeople: 75,
+  standardPeople: 82,
   separatePeople: 28,
   frostStandardPeople: 222,
   frostSeparatePeople: 28,

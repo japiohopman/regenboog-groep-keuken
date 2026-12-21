@@ -31,7 +31,7 @@ De GitHub Pages-workflow staat in \`.github/workflows/pages.yml\`. De repository
 - Standaard daghap: circa 500 gram per persoon.
 - Rekenmodel: 100 g vlees, 200 g groente en 200 g pasta/rijst/aardappel. Dit zijn instelbare planningswaarden.
 - Rijst: startnorm 2 kg droge rijst voor 30 personen (ongeveer 66,7 g p.p.).
-- Basisbezetting: 75 reguliere porties en 28 aparte porties.
+- Basisbezetting: 82 reguliere porties + 28 aparte porties = 110; zaterdag 82 porties.
 - Op zaterdag worden de aparte 28 porties niet meegerekend.
 - Vorstscenario: 250 porties totaal als aanpasbare startverdeling (222 regulier + 28 apart).
 
@@ -41,7 +41,7 @@ De aantallen en menu's zijn uitgangspunten en voorstellen. Controleer en bevesti
 
 - Dagplanning voor 25 december 2026 t/m 4 januari 2027, inclusief Surinaamse kip met moksi alesi op 26 december en Harira op 27 december.
 - Regulier en apart menu per dag, plus een optioneel toetje en keukennotities.
-- Normale bezetting en een aanpasbaar vorstscenario.
+- Normale bezetting (110, zaterdag 82) en een aanpasbaar vorstscenario (250).
 - Portiecalculator, rijstcalculator en berekening op basis van gemarkeerde rijstdagen.
 - Ingrediënten per persoon, gecombineerd per periode of voor de kerstorder van 25–27 december.
 - CSV-export, printweergave en dagelijkse mise-en-place-checklist.

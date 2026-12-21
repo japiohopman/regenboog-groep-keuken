@@ -28,7 +28,13 @@ function loadState(): AppState {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
       const parsed = JSON.parse(stored) as AppState;
-      if (parsed?.settings && Array.isArray(parsed.days) && parsed.days.length > 0) return parsed;
+      if (parsed?.settings && Array.isArray(parsed.days) && parsed.days.length > 0) {
+        // Migrate unchanged v0.1 defaults to the updated kitchen count, preserving all other user edits.
+        if (parsed.settings.standardPeople === 75 && parsed.settings.separatePeople === 28) {
+          parsed.settings.standardPeople = 82;
+        }
+        return parsed;
+      }
     }
   } catch {
     // Een onleesbare lokale back-up overschrijft de startplanning niet.
@@ -365,6 +371,12 @@ function Planning({
               <button className={selectedDay.mealType === "maaltijdsoep" ? "choice active" : "choice"} onClick={() => onUpdate(selectedDay.date, { mealType: "maaltijdsoep" })}>Maaltijdsoep</button>
             </div>
             <label className="confirm-toggle rice-checkbox"><input type="checkbox" checked={selectedDay.usesRice} onChange={(event) => onUpdate(selectedDay.date, { usesRice: event.target.checked })} /> Rijst op het menu</label>
+            <label className="field-label" htmlFor="rice-scope">Rijst berekenen voor</label>
+            <select id="rice-scope" className="text-input" value={selectedDay.riceScope} disabled={!selectedDay.usesRice} onChange={(event) => onUpdate(selectedDay.date, { riceScope: event.target.value as IngredientScope })}>
+              <option value="regular">Reguliere groep</option>
+              <option value="separate">Aparte groep</option>
+              <option value="everyone">Iedereen (regulier + apart)</option>
+            </select>
             <label className="field-label" htmlFor="main-menu">Reguliere maaltijd</label>
             <input id="main-menu" className="text-input" value={selectedDay.menu} onChange={(event) => onUpdate(selectedDay.date, { menu: event.target.value })} />
             <label className="field-label" htmlFor="separate-menu">Aparte maaltijd (28 personen)</label>
@@ -431,8 +443,8 @@ function Calculator({
   const dayTotal = regular + separate;
   const periodTotal = periodPortions(days, settings);
   const riceDays = days.filter((day) => day.usesRice);
-  const riceServings = riceDays.reduce((sum, day) => sum + peopleForDay(day, settings).total, 0);
-  const riceForDay = riceNeededGrams(dayTotal, settings.riceBatchGrams, settings.riceBatchServings);
+  const riceServings = riceDays.reduce((sum, day) => sum + portionsForScope(day.riceScope, peopleForDay(day, settings)), 0);
+  const riceForDay = riceNeededGrams(regular, settings.riceBatchGrams, settings.riceBatchServings);
   const riceForPeriod = riceNeededGrams(riceServings, settings.riceBatchGrams, settings.riceBatchServings);
   return (
     <div className="page-stack">
@@ -479,7 +491,7 @@ function Calculator({
             <NumberField label="Voor aantal personen" value={settings.riceBatchServings} onChange={(value) => onUpdateSettings({ riceBatchServings: value })} suffix="personen" />
           </div>
           <div className="rice-results">
-            <div><small>Voor één gewone dag</small><strong>{kgLabel(riceForDay)}</strong><span>{dayTotal} personen</span></div>
+            <div><small>Voor één reguliere maaltijd</small><strong>{kgLabel(riceForDay)}</strong><span>{regular} personen</span></div>
             <div><small>Voor geplande rijstdagen</small><strong>{kgLabel(riceForPeriod)}</strong><span>{riceServings} porties · {riceDays.length} dagen</span></div>
           </div>
         </section>
