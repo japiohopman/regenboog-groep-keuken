@@ -45,7 +45,7 @@ export const initialDays: DailyPlan[] = [
   day("2026-12-27", "Zondag", "Harira – maaltijdsoep", "maaltijdsoep", "Vaste soepdag. Aparte soep/maaltijd nog invullen."),
   day("2026-12-28", "Maandag", "Hachee met aardappelpuree en rode kool"),
   day("2026-12-29", "Dinsdag", "Kip-kerrie met rijst en groenten"),
-  day("2026-12-30", "Woensdag", "Macaroni met gehakt en groenten", "daghap", "Bestelling/levering voor de jaarwisseling tijdig afstemmen."),
+  day("2026-12-30", "Woensdag", "Aardappel-preischotel met gehakt", "daghap", "Bestelling/levering voor de jaarwisseling tijdig afstemmen."),
   day("2026-12-31", "Donderdag", "Hutspot met gehaktbal en jus"),
   day("2027-01-01", "Vrijdag", "Chili con carne met rijst", "daghap", "Nieuwjaarsdag. Controleer openingstijden en leverafspraken."),
   day("2027-01-02", "Zaterdag", "Gehaktballen in jus met aardappelen en sperziebonen", "daghap", "Alleen de reguliere groep ingepland; aparte groep staat op nul."),
