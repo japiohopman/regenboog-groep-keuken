@@ -39,7 +39,7 @@ De aantallen en menu's zijn uitgangspunten en voorstellen. Controleer en bevesti
 
 ## Wat zit in de eerste versie
 
-- Dagplanning voor 25 december 2026 t/m 4 januari 2027, inclusief Harira op 27 december en een tweede maaltijdsoep op 3 januari.
+- Dagplanning voor 25 december 2026 t/m 4 januari 2027, inclusief Surinaamse kip met moksi alesi op 26 december en Harira op 27 december.
 - Regulier en apart menu per dag, plus een optioneel toetje en keukennotities.
 - Normale bezetting en een aanpasbaar vorstscenario.
 - Portiecalculator, rijstcalculator en berekening op basis van gemarkeerde rijstdagen.
@@ -52,7 +52,7 @@ Bij elke push naar `main` en bij pull requests voert GitHub Actions een TypeScri
 
 ## Projectstructuur
 
-Zie [Architectuur](docs/architecture.md) en [Keukenregels en rekenmodel](docs/keukenregels.md).
+Zie [Architectuur](docs/architecture.md), [Keukenregels en rekenmodel](docs/keukenregels.md) en [recepten kerstperiode](docs/recepten-kerstperiode.md).
 
 ## Bewaren van gegevens
 
