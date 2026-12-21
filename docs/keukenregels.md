@@ -6,7 +6,7 @@ De startplanning loopt van vrijdag 25 december 2026 tot en met maandag 4 januari
 
 ## Bezetting en productiemarge
 
-De keuken rekent voor de reguliere groep met 82 porties (75 verwachte bezoekers plus een kleine productiemarge) en daarnaast met 28 aparte porties.
+De keuken rekent voor de reguliere groep met 82 porties (75 verwachte bezoekers plus 7 extra porties marge) en daarnaast met 28 aparte porties.
 
 | Situatie | Regulier | Apart | Totaal koken |
 |---|---:|---:|---:|

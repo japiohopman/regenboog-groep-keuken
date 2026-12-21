@@ -30,7 +30,7 @@ De bron rekent met een portie van ongeveer 425 ml. Voor 82 porties is dat circa 
 | Kurkuma | 8,2 tl | |
 | Komijn | 8,2 tl | |
 | Gemalen koriander | 4,1 tl | |
-| Paprikapoeder | 3,75 tl | Naar smaak eventueel wat hoger |
+| Paprikapoeder | 4,1 tl | Naar smaak eventueel wat hoger |
 | Cayennepeper | 2,1 tl | Voorzichtig doseren |
 | Zout | 4,1 tl als startpunt | Eerst proeven; bouillon bevat ook zout |
 | Zwarte peper | 2,1 tl | |
@@ -92,7 +92,7 @@ De onderstaande smaakmakers zijn de rekenkundige opschaling van de bronverhoudin
 | Laos | 82 ml |
 | Uien | circa 33 stuks |
 | Gepelde tomaten | 17 blikken (inhoud van het bronrecept controleren) |
-| Trassi | 75 ml als receptmaximum, optioneel |
+| Trassi | 82 ml als receptmaximum, optioneel |
 | Olie | circa 492 ml als rekenstart |
 
 **Bereiding**
@@ -112,7 +112,7 @@ Voor de rijst gebruiken we hier jouw keukenmaat: **2 kg droge rijst voor 30 pers
 
 | Ingrediënt | Startberekening voor 82 |
 |---|---:|
-| Parboiled rijst, droog | 5 kg |
+| Parboiled rijst, droog | circa 5,47 kg |
 | Gedroogde jarpesie | 1,37 kg |
 | Tomaten | circa 14 stuks |
 | Uien | circa 14 stuks |
@@ -138,7 +138,7 @@ Eerste kerstdag blijft bewust open. Zodra het menu gekozen is, voegen we de rece
 ## Opschalen
 
 - Normaal zaterdag: 82 porties.
-- Vorst zaterdag: 222 reguliere porties; vermenigvuldig bovenstaande hoeveelheden met 2,96.
+- Vorst zaterdag: 222 reguliere porties; vermenigvuldig bovenstaande hoeveelheden met 222 / 82 = circa 2,71.
 - Normale zondag Harira voor alleen regulier: 82 porties.
 - Als Harira ook voor de aparte groep wordt geserveerd: vermenigvuldig alle Harira- en diphoeveelheden met 110 / 82 = circa 1,34 als de aparte groep dezelfde soep krijgt.
 - Vorst op zondag bij hetzelfde menu voor iedereen: 250 porties; vermenigvuldig de 82-portiesbasis met 250 / 82 = circa 3,05.
