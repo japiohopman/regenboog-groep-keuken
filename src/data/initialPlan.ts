@@ -1,0 +1,63 @@
+import type { AppSettings, DailyPlan, PrepTask } from "../types";
+
+const commonTasks = [
+  "Voorraad en levering controleren",
+  "Ingrediënten wassen, schillen en snijden",
+  "Warme bereiding starten en tussentijds controleren",
+  "Aparte maaltijd apart bereiden en duidelijk labelen",
+  "Porties controleren (richtlijn: circa 500 g)",
+  "Uitgifte klaarzetten en werkplek schoon achterlaten",
+];
+
+function tasksFor(date: string): PrepTask[] {
+  return commonTasks.map((text, index) => ({
+    id: date + "-task-" + (index + 1),
+    text,
+    done: false,
+  }));
+}
+
+function day(
+  date: string,
+  weekday: string,
+  menu: string,
+  mealType: "daghap" | "maaltijdsoep" = "daghap",
+  note = "",
+): DailyPlan {
+  return {
+    date,
+    weekday,
+    mealType,
+    menu,
+    separateMenu: "",
+    note,
+    status: "idee",
+    ingredients: [],
+    prepTasks: tasksFor(date),
+  };
+}
+
+export const initialDays: DailyPlan[] = [
+  day("2026-12-25", "Vrijdag", "Kipstoof met aardappelpuree en wintergroenten", "daghap", "Kerstdag. Menuvoorstel; controleer levering en voorraad vooraf."),
+  day("2026-12-26", "Zaterdag", "Macaroni bolognese", "daghap", "Alleen de reguliere groep ingepland; aparte groep staat op nul."),
+  day("2026-12-27", "Zondag", "Harira – maaltijdsoep", "maaltijdsoep", "Vaste soepdag. Aparte soep/maaltijd nog invullen."),
+  day("2026-12-28", "Maandag", "Hachee met aardappelpuree en rode kool"),
+  day("2026-12-29", "Dinsdag", "Kip-kerrie met rijst en groenten"),
+  day("2026-12-30", "Woensdag", "Macaroni met gehakt en groenten", "daghap", "Bestelling/levering voor de jaarwisseling tijdig afstemmen."),
+  day("2026-12-31", "Donderdag", "Hutspot met gehaktbal en jus"),
+  day("2027-01-01", "Vrijdag", "Chili con carne met rijst", "daghap", "Nieuwjaarsdag. Controleer openingstijden en leverafspraken."),
+  day("2027-01-02", "Zaterdag", "Gehaktballen in jus met aardappelen en sperziebonen", "daghap", "Alleen de reguliere groep ingepland; aparte groep staat op nul."),
+  day("2027-01-03", "Zondag", "Erwtensoep – maaltijdsoep", "maaltijdsoep", "Vaste soepdag. Aparte soep/maaltijd nog invullen."),
+  day("2027-01-04", "Maandag", "Pasta met tomaten-groentesaus en kip"),
+];
+
+export const initialSettings: AppSettings = {
+  scenario: "normal",
+  standardPeople: 75,
+  separatePeople: 28,
+  frostStandardPeople: 222,
+  frostSeparatePeople: 28,
+  portions: { meatGrams: 100, vegetableGrams: 200, starchGrams: 200 },
+  riceBatchGrams: 2000,
+  riceBatchServings: 30,
+};

@@ -1,0 +1,609 @@
+import { useEffect, useMemo, useState } from "react";
+import type { ChangeEvent, Dispatch, FormEvent, SetStateAction } from "react";
+import { initialDays, initialSettings } from "./data/initialPlan";
+import {
+  formatDate,
+  ingredientQuantityGrams,
+  kgLabel,
+  peopleForDay,
+  periodPortions,
+  portionsForScope,
+  riceNeededGrams,
+  shoppingTotals,
+} from "./lib/calculations";
+import type { AppState, DailyPlan, Ingredient, IngredientScope } from "./types";
+
+type Tab = "dashboard" | "planning" | "calculator" | "shopping" | "prep";
+const STORAGE_KEY = "regenbooggroep-keukenplanner-v1";
+const tabs: { id: Tab; label: string; icon: string }[] = [
+  { id: "dashboard", label: "Overzicht", icon: "◫" },
+  { id: "planning", label: "Dagplanning", icon: "▦" },
+  { id: "calculator", label: "Calculator", icon: "∑" },
+  { id: "shopping", label: "Bestellijst", icon: "☷" },
+  { id: "prep", label: "Mise-en-place", icon: "✓" },
+];
+
+function loadState(): AppState {
+  try {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (stored) {
+      const parsed = JSON.parse(stored) as AppState;
+      if (parsed?.settings && Array.isArray(parsed.days) && parsed.days.length > 0) return parsed;
+    }
+  } catch {
+    // Een onleesbare lokale back-up overschrijft de startplanning niet.
+  }
+  return { settings: initialSettings, days: initialDays };
+}
+
+function NumberField({
+  label,
+  value,
+  suffix = "g",
+  onChange,
+}: {
+  label: string;
+  value: number;
+  suffix?: string;
+  onChange: (value: number) => void;
+}) {
+  return (
+    <label className="number-field">
+      <span>{label}</span>
+      <span className="number-input-wrap">
+        <input type="number" min="0" step="1" value={value}
+          onChange={(event) => onChange(Math.max(0, Number(event.target.value) || 0))} />
+        <small>{suffix}</small>
+      </span>
+    </label>
+  );
+}
+
+function App() {
+  const [data, setData] = useState<AppState>(loadState);
+  const [tab, setTab] = useState<Tab>("dashboard");
+  const [selectedDate, setSelectedDate] = useState("2026-12-25");
+  const [newIngredient, setNewIngredient] = useState({
+    name: "", category: "Overig", gramsPerPerson: 0, scope: "regular" as IngredientScope,
+  });
+  const [newTask, setNewTask] = useState("");
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }, [data]);
+
+  const selectedDay = data.days.find((day) => day.date === selectedDate) ?? data.days[0];
+  const settings = data.settings;
+  const activePeople = peopleForDay(selectedDay, settings);
+  const totalPeriodPortions = periodPortions(data.days, settings);
+  const totalSoupDays = data.days.filter((day) => day.mealType === "maaltijdsoep").length;
+  const shopping = useMemo(() => shoppingTotals(data.days, settings), [data.days, settings]);
+  const portionTotal = settings.portions.meatGrams + settings.portions.vegetableGrams + settings.portions.starchGrams;
+
+  function updateSettings(patch: Partial<AppState["settings"]>) {
+    setData((current) => ({ ...current, settings: { ...current.settings, ...patch } }));
+  }
+
+  function updateDay(date: string, patch: Partial<DailyPlan>) {
+    setData((current) => ({
+      ...current,
+      days: current.days.map((day) => day.date === date ? { ...day, ...patch } : day),
+    }));
+  }
+
+  function updateIngredient(date: string, id: string, patch: Partial<Ingredient>) {
+    const day = data.days.find((item) => item.date === date);
+    if (!day) return;
+    updateDay(date, {
+      ingredients: day.ingredients.map((item) => item.id === id ? { ...item, ...patch } : item),
+    });
+  }
+
+  function addIngredient(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!newIngredient.name.trim() || newIngredient.gramsPerPerson <= 0) return;
+    const ingredient: Ingredient = {
+      ...newIngredient,
+      id: selectedDate + "-" + Date.now(),
+      name: newIngredient.name.trim(),
+    };
+    updateDay(selectedDate, { ingredients: [...selectedDay.ingredients, ingredient] });
+    setNewIngredient((current) => ({ ...current, name: "", gramsPerPerson: 0 }));
+  }
+
+  function addTask(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!newTask.trim()) return;
+    const task = { id: selectedDate + "-custom-" + Date.now(), text: newTask.trim(), done: false };
+    updateDay(selectedDate, { prepTasks: [...selectedDay.prepTasks, task] });
+    setNewTask("");
+  }
+
+  function exportBackup() {
+    const payload = JSON.stringify({ exportedAt: new Date().toISOString(), app: "Regenbooggroep Keukenplanner", data }, null, 2);
+    const blob = new Blob([payload], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "regenbooggroep-keukenplanner-backup.json";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function importBackup(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result)) as { data?: AppState };
+        if (parsed.data?.settings && Array.isArray(parsed.data.days)) {
+          setData(parsed.data);
+          setSelectedDate(parsed.data.days[0]?.date ?? "2026-12-25");
+          window.alert("Back-up geladen.");
+        } else {
+          window.alert("Dit bestand bevat geen geldige keukenplanner-back-up.");
+        }
+      } catch {
+        window.alert("Het bestand kon niet worden gelezen.");
+      }
+      event.target.value = "";
+    };
+    reader.readAsText(file);
+  }
+
+  const navigateToDay = (date: string) => {
+    setSelectedDate(date);
+    setTab("planning");
+  };
+
+  return (
+    <div className="app-shell">
+      <header className="topbar">
+        <a className="brand" href="#top" onClick={() => setTab("dashboard")}>
+          <span className="brand-mark">R</span>
+          <span><strong>Regenbooggroep</strong><small>Keukenplanner</small></span>
+        </a>
+        <div className="topbar-actions">
+          <span className="period-label">25 dec 2026 — 4 jan 2027</span>
+          <button className="button button-quiet" onClick={() => window.print()}>Afdrukken</button>
+          <button className="button button-primary" onClick={exportBackup}>Export back-up</button>
+        </div>
+      </header>
+
+      <main id="top" className="main-wrap">
+        <section className="intro-row">
+          <div>
+            <p className="eyebrow">KEUKENOPERATIE · WINTERPLANNING</p>
+            <h1>Goed eten. Goed geregeld.</h1>
+            <p className="intro-copy">Eén plek voor de daghap, de aparte maaltijden, portieberekeningen, bestellingen en de dagelijkse voorbereiding.</p>
+          </div>
+          <div className="scenario-switch" aria-label="Kies bezoekersscenario">
+            <span className="scenario-caption">Bezoekersscenario</span>
+            <div className="segmented">
+              <button className={settings.scenario === "normal" ? "selected" : ""} onClick={() => updateSettings({ scenario: "normal" })}>Normaal</button>
+              <button className={settings.scenario === "frost" ? "selected" : ""} onClick={() => updateSettings({ scenario: "frost" })}>Vorst · 250</button>
+            </div>
+            <small>{settings.scenario === "normal"
+              ? (settings.standardPeople + settings.separatePeople) + " porties op een gewone dag"
+              : (settings.frostStandardPeople + settings.frostSeparatePeople) + " porties op een gewone dag"}</small>
+          </div>
+        </section>
+
+        <nav className="main-nav" aria-label="Hoofdnavigatie">
+          {tabs.map((item) => (
+            <button key={item.id} className={tab === item.id ? "nav-item active" : "nav-item"} onClick={() => setTab(item.id)}>
+              <span className="nav-icon">{item.icon}</span>{item.label}
+            </button>
+          ))}
+        </nav>
+
+        {tab === "dashboard" && (
+          <Dashboard data={data} totalPeriodPortions={totalPeriodPortions} totalSoupDays={totalSoupDays}
+            shoppingCount={shopping.length} onOpenDay={navigateToDay} onOpenPlanning={() => setTab("planning")} />
+        )}
+        {tab === "planning" && (
+          <Planning days={data.days} selectedDay={selectedDay} settings={settings} onSelect={setSelectedDate} onUpdate={updateDay}
+            newIngredient={newIngredient} setNewIngredient={setNewIngredient} onAddIngredient={addIngredient}
+            onUpdateIngredient={updateIngredient}
+            onDeleteIngredient={(date, id) => {
+              const day = data.days.find((item) => item.date === date);
+              if (day) updateDay(date, { ingredients: day.ingredients.filter((item) => item.id !== id) });
+            }} />
+        )}
+        {tab === "calculator" && <Calculator settings={settings} days={data.days} portionTotal={portionTotal} onUpdateSettings={updateSettings} />}
+        {tab === "shopping" && <ShoppingList days={data.days} settings={settings} shopping={shopping} onOpenDay={navigateToDay} />}
+        {tab === "prep" && (
+          <PrepBoard day={selectedDay} selectedDate={selectedDate} days={data.days} onSelect={setSelectedDate}
+            onUpdate={updateDay} newTask={newTask} setNewTask={setNewTask} onAddTask={addTask} />
+        )}
+
+        <footer className="app-footer">
+          <span>Regenbooggroep Keukenplanner <span className="footer-dot">•</span> versie 0.1</span>
+          <label className="import-label">Back-up terugzetten<input type="file" accept="application/json,.json" onChange={importBackup} /></label>
+          <span>Wijzigingen worden lokaal in deze browser bewaard.</span>
+        </footer>
+      </main>
+    </div>
+  );
+}
+
+function Dashboard({
+  data, totalPeriodPortions, totalSoupDays, shoppingCount, onOpenDay, onOpenPlanning,
+}: {
+  data: AppState;
+  totalPeriodPortions: number;
+  totalSoupDays: number;
+  shoppingCount: number;
+  onOpenDay: (date: string) => void;
+  onOpenPlanning: () => void;
+}) {
+  const firstCounts = peopleForDay(data.days[0], data.settings);
+  return (
+    <div className="page-stack">
+      <section className="welcome-card">
+        <div>
+          <span className="pill pill-light">WERKPLANNING · 11 DAGEN</span>
+          <h2>De kerst- en nieuwjaarsplanning</h2>
+          <p>Van vrijdag 25 december tot en met maandag 4 januari. De menu's zijn startvoorstellen en blijven bewerkbaar totdat je ze bevestigt.</p>
+          <button className="button button-light" onClick={onOpenPlanning}>Open dagplanning <span>→</span></button>
+        </div>
+        <div className="welcome-stamp" aria-hidden="true"><span>11</span><small>dagen</small><i>✳</i></div>
+      </section>
+
+      <section className="metric-grid">
+        <Metric label="Porties in hele periode" value={totalPeriodPortions.toLocaleString("nl-NL")} detail="inclusief zaterdagen zonder aparte groep" />
+        <Metric label="Normale bezetting" value={String(firstCounts.total)} detail={firstCounts.regular + " regulier + " + firstCounts.separate + " apart"} />
+        <Metric label="Maaltijdsoepdagen" value={String(totalSoupDays)} detail="27 december: Harira · 3 januari: soepidee" />
+        <Metric label="Ingrediënten ingevoerd" value={String(shoppingCount)} detail="voor automatische bestellijst" />
+      </section>
+
+      <div className="dashboard-grid">
+        <section className="panel">
+          <div className="section-heading"><div><p className="eyebrow">EERSTE BESTELMOMENT</p><h3>Kerstvoorraad</h3></div><span className="pill pill-warning">Actie nodig</span></div>
+          <div className="order-callout">
+            <div className="calendar-chip"><strong>23</strong><small>DEC</small></div>
+            <div>
+              <strong>Woensdag 23 december bestellen</strong>
+              <p>Beoogde levering donderdag 24 december, voor de maaltijden van 25, 26 en 27 december.</p>
+              <small>Controleer de afspraak en de sluitingsdagen rechtstreeks bij Sligro.</small>
+            </div>
+          </div>
+          <div className="subtle-note">Maak deze eerste bestelling compleet voor drie dagen. De overige bestelrondes zijn nog niet ingepland.</div>
+        </section>
+
+        <section className="panel">
+          <div className="section-heading"><div><p className="eyebrow">VASTE UITGANGSPUNTEN</p><h3>Portie en bezetting</h3></div></div>
+          <div className="rule-row"><span>Standaard portie</span><strong>500 g p.p.</strong></div>
+          <div className="rule-row"><span>Vlees / groente / zetmeel</span><strong>100 / 200 / 200 g</strong></div>
+          <div className="rule-row"><span>Rijstnorm</span><strong>2 kg / 30 porties</strong></div>
+          <div className="rule-row"><span>Vorstscenario</span><strong>250 porties*</strong></div>
+          <p className="microcopy">*Startverdeling 222 regulier + 28 apart; in de calculator aanpasbaar.</p>
+        </section>
+      </div>
+
+      <section className="panel">
+        <div className="section-heading"><div><p className="eyebrow">EERSTVOLGENDE DAGEN</p><h3>Menu-overzicht</h3></div><button className="text-button" onClick={onOpenPlanning}>Alle 11 dagen bekijken →</button></div>
+        <div className="upcoming-list">
+          {data.days.slice(0, 4).map((day) => {
+            const counts = peopleForDay(day, data.settings);
+            const d = new Date(day.date + "T12:00:00");
+            return (
+              <button className="upcoming-row" key={day.date} onClick={() => onOpenDay(day.date)}>
+                <span className="date-block"><strong>{d.getDate()}</strong><small>{d.toLocaleDateString("nl-NL", { month: "short" })}</small></span>
+                <span className="upcoming-name"><strong>{day.menu}</strong><small>{day.weekday} · {day.mealType === "maaltijdsoep" ? "Maaltijdsoep" : "Daghap"}</small></span>
+                <span className="upcoming-count">{counts.total} porties</span><span className="row-arrow">→</span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function Metric({ label, value, detail }: { label: string; value: string; detail: string }) {
+  return <article className="metric-card"><span>{label}</span><strong>{value}</strong><small>{detail}</small></article>;
+}
+
+type IngredientDraft = { name: string; category: string; gramsPerPerson: number; scope: IngredientScope };
+
+function Planning({
+  days, selectedDay, settings, onSelect, onUpdate, newIngredient, setNewIngredient,
+  onAddIngredient, onUpdateIngredient, onDeleteIngredient,
+}: {
+  days: DailyPlan[];
+  selectedDay: DailyPlan;
+  settings: AppState["settings"];
+  onSelect: (date: string) => void;
+  onUpdate: (date: string, patch: Partial<DailyPlan>) => void;
+  newIngredient: IngredientDraft;
+  setNewIngredient: Dispatch<SetStateAction<IngredientDraft>>;
+  onAddIngredient: (event: FormEvent<HTMLFormElement>) => void;
+  onUpdateIngredient: (date: string, id: string, patch: Partial<Ingredient>) => void;
+  onDeleteIngredient: (date: string, id: string) => void;
+}) {
+  const [filter, setFilter] = useState<"all" | "daghap" | "maaltijdsoep">("all");
+  const counts = peopleForDay(selectedDay, settings);
+  const visibleDays = days.filter((day) => filter === "all" || day.mealType === filter);
+  return (
+    <div className="page-stack">
+      <PageTitle eyebrow="MENU'S & RECEPTVOORBEREIDING" title="Dagplanning" copy="Selecteer een dag om het menu, de aparte maaltijd en de ingrediënten voor de bestellijst uit te werken." />
+      <div className="planning-layout">
+        <section className="day-list panel">
+          <div className="section-heading"><h3>De 11 kookdagen</h3><span className="count-badge">{days.length}</span></div>
+          <div className="filter-row">
+            {(["all", "daghap", "maaltijdsoep"] as const).map((value) => (
+              <button key={value} className={filter === value ? "filter-chip active" : "filter-chip"} onClick={() => setFilter(value)}>
+                {value === "all" ? "Alles" : value === "daghap" ? "Daghap" : "Soep"}
+              </button>
+            ))}
+          </div>
+          <div className="day-list-items">
+            {visibleDays.map((day) => {
+              const dayCounts = peopleForDay(day, settings);
+              const d = new Date(day.date + "T12:00:00");
+              return (
+                <button key={day.date} className={selectedDay.date === day.date ? "day-select selected" : "day-select"} onClick={() => onSelect(day.date)}>
+                  <span className="day-date"><strong>{d.getDate()}</strong><small>{d.toLocaleDateString("nl-NL", { month: "short" })}</small></span>
+                  <span className="day-select-copy"><strong>{day.menu}</strong><small>{day.weekday} · {day.mealType === "maaltijdsoep" ? "Maaltijdsoep" : "Daghap"}</small></span>
+                  <span className="day-portions">{dayCounts.total}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+
+        <section className="editor-column">
+          <div className="panel editor-panel">
+            <div className="section-heading">
+              <div><p className="eyebrow">{formatDate(selectedDay.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p><h3>Menu bewerken</h3></div>
+              <span className={selectedDay.status === "bevestigd" ? "pill pill-success" : "pill pill-neutral"}>{selectedDay.status === "bevestigd" ? "Bevestigd" : "Voorstel"}</span>
+            </div>
+            <label className="field-label">Type maaltijd</label>
+            <div className="choice-row">
+              <button className={selectedDay.mealType === "daghap" ? "choice active" : "choice"} onClick={() => onUpdate(selectedDay.date, { mealType: "daghap" })}>Daghap</button>
+              <button className={selectedDay.mealType === "maaltijdsoep" ? "choice active" : "choice"} onClick={() => onUpdate(selectedDay.date, { mealType: "maaltijdsoep" })}>Maaltijdsoep</button>
+            </div>
+            <label className="field-label" htmlFor="main-menu">Reguliere maaltijd</label>
+            <input id="main-menu" className="text-input" value={selectedDay.menu} onChange={(event) => onUpdate(selectedDay.date, { menu: event.target.value })} />
+            <label className="field-label" htmlFor="separate-menu">Aparte maaltijd (28 personen)</label>
+            <input id="separate-menu" className="text-input" placeholder="Vul het aparte gerecht in" value={selectedDay.separateMenu} onChange={(event) => onUpdate(selectedDay.date, { separateMenu: event.target.value })} />
+            <p className="microcopy">Op zaterdag worden aparte porties automatisch op 0 gezet. De eisen van de aparte groep zijn nog niet vastgelegd.</p>
+            <label className="field-label" htmlFor="day-note">Keukennotities</label>
+            <textarea id="day-note" className="text-area" rows={3} value={selectedDay.note} onChange={(event) => onUpdate(selectedDay.date, { note: event.target.value })} placeholder="Voorbereiding, bijzonderheden of serveerwijze..." />
+            <div className="editor-bottom-row">
+              <div className="count-summary"><strong>{counts.total} porties</strong><small>{counts.regular} regulier · {counts.separate} apart</small></div>
+              <label className="confirm-toggle"><input type="checkbox" checked={selectedDay.status === "bevestigd"} onChange={(event) => onUpdate(selectedDay.date, { status: event.target.checked ? "bevestigd" : "idee" })} /> Menu bevestigd</label>
+            </div>
+          </div>
+
+          <div className="panel">
+            <div className="section-heading"><div><p className="eyebrow">RECEPT → BESTELLIJST</p><h3>Ingrediënten per persoon</h3></div><span className="count-badge">{selectedDay.ingredients.length}</span></div>
+            <p className="panel-copy">Voeg ingrediënten toe met het aantal gram per persoon. De planner rekent de benodigde kilo's uit voor de gekozen groep en telt dezelfde ingrediënten over alle dagen bij elkaar op.</p>
+            {selectedDay.ingredients.length > 0 && (
+              <div className="ingredient-table">
+                {selectedDay.ingredients.map((ingredient) => {
+                  const servings = portionsForScope(ingredient.scope, counts);
+                  const amount = ingredientQuantityGrams(ingredient, counts);
+                  return (
+                    <div className="ingredient-row" key={ingredient.id}>
+                      <div className="ingredient-name"><strong>{ingredient.name}</strong><small>{ingredient.category} · {servings} porties · {kgLabel(amount)}</small></div>
+                      <input aria-label={"Gram per persoon voor " + ingredient.name} type="number" min="0" value={ingredient.gramsPerPerson} onChange={(event) => onUpdateIngredient(selectedDay.date, ingredient.id, { gramsPerPerson: Math.max(0, Number(event.target.value) || 0) })} />
+                      <select aria-label={"Groep voor " + ingredient.name} value={ingredient.scope} onChange={(event) => onUpdateIngredient(selectedDay.date, ingredient.id, { scope: event.target.value as IngredientScope })}>
+                        <option value="regular">Regulier</option><option value="separate">Apart</option><option value="everyone">Iedereen</option>
+                      </select>
+                      <button className="icon-button danger" title="Ingrediënt verwijderen" onClick={() => onDeleteIngredient(selectedDay.date, ingredient.id)}>×</button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            <form className="ingredient-form" onSubmit={onAddIngredient}>
+              <input className="text-input" aria-label="Ingrediëntnaam" placeholder="Ingrediënt (bijv. kipdijfilet)" value={newIngredient.name} onChange={(event) => setNewIngredient((current) => ({ ...current, name: event.target.value }))} />
+              <input className="text-input" aria-label="Categorie" placeholder="Categorie" value={newIngredient.category} onChange={(event) => setNewIngredient((current) => ({ ...current, category: event.target.value }))} />
+              <input className="text-input grams-input" aria-label="Gram per persoon" type="number" min="0" placeholder="g p.p." value={newIngredient.gramsPerPerson || ""} onChange={(event) => setNewIngredient((current) => ({ ...current, gramsPerPerson: Number(event.target.value) || 0 }))} />
+              <select className="text-input" aria-label="Groep" value={newIngredient.scope} onChange={(event) => setNewIngredient((current) => ({ ...current, scope: event.target.value as IngredientScope }))}>
+                <option value="regular">Regulier</option><option value="separate">Apart</option><option value="everyone">Iedereen</option>
+              </select>
+              <button className="button button-primary" type="submit">+ Ingrediënt</button>
+            </form>
+            <p className="microcopy">Gebruik de droge inkoophoeveelheid. Voor rijst kun je in de Calculator ook de norm van 2 kg per 30 personen gebruiken.</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function Calculator({
+  settings, days, portionTotal, onUpdateSettings,
+}: {
+  settings: AppState["settings"];
+  days: DailyPlan[];
+  portionTotal: number;
+  onUpdateSettings: (patch: Partial<AppState["settings"]>) => void;
+}) {
+  const regular = settings.scenario === "frost" ? settings.frostStandardPeople : settings.standardPeople;
+  const separate = settings.scenario === "frost" ? settings.frostSeparatePeople : settings.separatePeople;
+  const dayTotal = regular + separate;
+  const periodTotal = periodPortions(days, settings);
+  const riceForDay = riceNeededGrams(dayTotal, settings.riceBatchGrams, settings.riceBatchServings);
+  const riceForPeriod = riceNeededGrams(periodTotal, settings.riceBatchGrams, settings.riceBatchServings);
+  return (
+    <div className="page-stack">
+      <PageTitle eyebrow="PORTIES, GRAMMEN & OPSCHALEN" title="Portiecalculator" copy="Pas aantallen en uitgangspunten aan. Alle dagtotalen en de bestellijst rekenen direct mee." />
+      <div className="calculator-grid">
+        <section className="panel">
+          <div className="section-heading"><div><p className="eyebrow">BEZOEKERS</p><h3>Porties per dag</h3></div><span className="pill pill-neutral">{settings.scenario === "frost" ? "Vorstscenario" : "Normaal"}</span></div>
+          <div className="scenario-input-group">
+            <div className="subheading">Normale situatie</div>
+            <div className="input-grid">
+              <NumberField label="Regulier" value={settings.standardPeople} onChange={(value) => onUpdateSettings({ standardPeople: value })} suffix="personen" />
+              <NumberField label="Apart" value={settings.separatePeople} onChange={(value) => onUpdateSettings({ separatePeople: value })} suffix="personen" />
+            </div>
+            <div className="subheading frost-heading">Vorstscenario · streefgetal 250</div>
+            <div className="input-grid">
+              <NumberField label="Regulier" value={settings.frostStandardPeople} onChange={(value) => onUpdateSettings({ frostStandardPeople: value })} suffix="personen" />
+              <NumberField label="Apart" value={settings.frostSeparatePeople} onChange={(value) => onUpdateSettings({ frostSeparatePeople: value })} suffix="personen" />
+            </div>
+            <div className="total-band"><span>Totaal in actief scenario</span><strong>{dayTotal} personen</strong></div>
+            <p className="microcopy">De startverdeling voor 250 is 222 regulier + 28 apart. Pas deze aan wanneer de aparte groep ook groeit.</p>
+          </div>
+        </section>
+
+        <section className="panel">
+          <div className="section-heading"><div><p className="eyebrow">PORTIEOPBOUW</p><h3>Gram per persoon</h3></div><span className={portionTotal === 500 ? "pill pill-success" : "pill pill-warning"}>{portionTotal} g totaal</span></div>
+          <div className="number-stack">
+            <NumberField label="Vlees / eiwit" value={settings.portions.meatGrams} onChange={(value) => onUpdateSettings({ portions: { ...settings.portions, meatGrams: value } })} />
+            <NumberField label="Groente" value={settings.portions.vegetableGrams} onChange={(value) => onUpdateSettings({ portions: { ...settings.portions, vegetableGrams: value } })} />
+            <NumberField label="Pasta / rijst / aardappel" value={settings.portions.starchGrams} onChange={(value) => onUpdateSettings({ portions: { ...settings.portions, starchGrams: value } })} />
+          </div>
+          <div className="portion-bar">
+            <span style={{ width: (portionTotal > 0 ? settings.portions.meatGrams / portionTotal * 100 : 0) + "%" }} />
+            <span style={{ width: (portionTotal > 0 ? settings.portions.vegetableGrams / portionTotal * 100 : 0) + "%" }} />
+            <span style={{ width: (portionTotal > 0 ? settings.portions.starchGrams / portionTotal * 100 : 0) + "%" }} />
+          </div>
+          <p className="microcopy">Dit is een richtlijn voor de portie-opbouw. Gebruik bij bestellingen de droge/rauwe hoeveelheid per ingrediënt, niet automatisch 200 g droge rijst of pasta.</p>
+        </section>
+
+        <section className="panel rice-panel">
+          <div className="section-heading"><div><p className="eyebrow">PRAKTIJKNORM</p><h3>Rijstcalculator</h3></div><span className="pill pill-success">Droog gewicht</span></div>
+          <p className="panel-copy">Startpunt: 2 kg droge rijst voor 30 personen. Pas de norm aan als je eigen recept anders uitkomt.</p>
+          <div className="input-grid">
+            <NumberField label="Rijst (droog)" value={settings.riceBatchGrams} onChange={(value) => onUpdateSettings({ riceBatchGrams: value })} suffix="gram" />
+            <NumberField label="Voor aantal personen" value={settings.riceBatchServings} onChange={(value) => onUpdateSettings({ riceBatchServings: value })} suffix="personen" />
+          </div>
+          <div className="rice-results">
+            <div><small>Voor één gewone dag</small><strong>{kgLabel(riceForDay)}</strong><span>{dayTotal} personen</span></div>
+            <div><small>Voor de hele planning</small><strong>{kgLabel(riceForPeriod)}</strong><span>{periodTotal} porties</span></div>
+          </div>
+        </section>
+
+        <section className="panel">
+          <div className="section-heading"><div><p className="eyebrow">INKOOP & PRODUCTIE</p><h3>Periode in cijfers</h3></div></div>
+          <div className="big-total">{periodTotal.toLocaleString("nl-NL")} <small>porties</small></div>
+          <div className="rule-row"><span>Totale portiemassa (richtlijn)</span><strong>{kgLabel(periodTotal * portionTotal)}</strong></div>
+          <div className="rule-row"><span>Reguliere porties per dag</span><strong>{regular}</strong></div>
+          <div className="rule-row"><span>Aparte porties op niet-zaterdagen</span><strong>{separate}</strong></div>
+          <p className="microcopy">De periodeberekening telt de 11 dagen op en zet de aparte groep op zaterdag automatisch op nul.</p>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function ShoppingList({
+  days, settings, shopping, onOpenDay,
+}: {
+  days: DailyPlan[];
+  settings: AppState["settings"];
+  shopping: ReturnType<typeof shoppingTotals>;
+  onOpenDay: (date: string) => void;
+}) {
+  const [selectedDate, setSelectedDate] = useState("all");
+  const rows = selectedDate === "all" ? shopping : shoppingTotals(days.filter((day) => day.date === selectedDate), settings);
+  const allHaveIngredients = days.every((day) => day.ingredients.length > 0);
+  return (
+    <div className="page-stack">
+      <PageTitle eyebrow="SLIGRO & INKOOP" title="Bestellijst" copy="De lijst telt ingrediënten per persoon op naar totale inkoophoeveelheden. Voeg eerst de receptingrediënten toe in de dagplanning." />
+      <section className="order-banner">
+        <div className="calendar-chip"><strong>23</strong><small>DEC</small></div>
+        <div><strong>Kerstbestelling voorbereiden</strong><p>Bestel woensdag 23 december voor beoogde levering donderdag 24 december; dek hiermee 25, 26 en 27 december af.</p><small>Levering en sluitingsdagen nog door Sligro laten bevestigen.</small></div>
+        <span className="pill pill-warning">Nog te bevestigen</span>
+      </section>
+      <section className="panel">
+        <div className="section-heading"><div><p className="eyebrow">GEAGGREGEERDE INKOOP</p><h3>Ingrediënten en hoeveelheden</h3></div><button className="button button-quiet" onClick={() => window.print()}>Print lijst</button></div>
+        <div className="filter-row">
+          <button className={selectedDate === "all" ? "filter-chip active" : "filter-chip"} onClick={() => setSelectedDate("all")}>Hele periode</button>
+          {days.map((day) => (
+            <button key={day.date} className={selectedDate === day.date ? "filter-chip active" : "filter-chip"} onClick={() => setSelectedDate(day.date)}>
+              {new Date(day.date + "T12:00:00").toLocaleDateString("nl-NL", { day: "numeric", month: "short" })}
+            </button>
+          ))}
+        </div>
+        {rows.length === 0 ? (
+          <div className="empty-state"><span className="empty-icon">☷</span><h4>De bestellijst is nog leeg</h4>
+            <p>Open een dag in de dagplanning en voeg ingrediënten toe met gram per persoon. De benodigde kilo's verschijnen hier automatisch.</p>
+            <button className="button button-primary" onClick={() => onOpenDay(days[0].date)}>Ingrediënten invoeren</button>
+          </div>
+        ) : (
+          <div className="shopping-table">
+            <div className="shopping-head"><span>Ingrediënt</span><span>Categorie</span><span>Benodigd</span><span>Dagen</span></div>
+            {rows.map((item) => (
+              <div className="shopping-row" key={item.key}>
+                <strong>{item.name}</strong><span>{item.category}</span><b>{kgLabel(item.grams)}</b>
+                <small>{item.dates.map((date) => new Date(date + "T12:00:00").toLocaleDateString("nl-NL", { day: "numeric", month: "short" })).join(", ")}</small>
+              </div>
+            ))}
+          </div>
+        )}
+        <p className="microcopy">{allHaveIngredients ? "Alle dagen hebben ingrediënten ingevoerd." : "Niet alle dagen hebben al ingrediënten; deze lijst is dus nog niet compleet."}</p>
+      </section>
+      <section className="panel">
+        <div className="section-heading"><div><p className="eyebrow">BESTELRITME</p><h3>Levermomenten vastleggen</h3></div></div>
+        <div className="delivery-grid">
+          <div className="delivery-item highlighted"><span>23 dec · woensdag</span><strong>Bestellen kerstperiode</strong><small>Beoogde levering 24 dec · maaltijden 25–27 dec</small></div>
+          <div className="delivery-item"><span>Daarna</span><strong>Volgende ronde plannen</strong><small>Leg bestel- en leverdagen vast zodra de Sligro-afspraak bevestigd is.</small></div>
+          <div className="delivery-item"><span>Let op</span><strong>Feestdagen</strong><small>Controleer opening, cut-off en bezorgmomenten rond 31 dec en 1 jan.</small></div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function PrepBoard({
+  day, selectedDate, days, onSelect, onUpdate, newTask, setNewTask, onAddTask,
+}: {
+  day: DailyPlan;
+  selectedDate: string;
+  days: DailyPlan[];
+  onSelect: (date: string) => void;
+  onUpdate: (date: string, patch: Partial<DailyPlan>) => void;
+  newTask: string;
+  setNewTask: (value: string) => void;
+  onAddTask: (event: FormEvent<HTMLFormElement>) => void;
+}) {
+  const completed = day.prepTasks.filter((task) => task.done).length;
+  return (
+    <div className="page-stack">
+      <PageTitle eyebrow="DAGELIJKSE KEUKENROUTINE" title="Mise-en-place" copy="Een afvinkbare werklijst per kookdag. Gebruik deze op de telefoon of print de lijst voor in de keuken." />
+      <div className="prep-layout">
+        <section className="panel prep-date-panel">
+          <label className="field-label" htmlFor="prep-date">Kies kookdag</label>
+          <select id="prep-date" className="text-input" value={selectedDate} onChange={(event) => onSelect(event.target.value)}>
+            {days.map((item) => <option key={item.date} value={item.date}>{item.weekday} {new Date(item.date + "T12:00:00").toLocaleDateString("nl-NL", { day: "numeric", month: "long" })}</option>)}
+          </select>
+          <div className="prep-date-highlight"><strong>{formatDate(day.date, { weekday: "long", day: "numeric", month: "long" })}</strong><span>{day.menu}</span></div>
+          <div className="progress-track"><span style={{ width: (day.prepTasks.length ? completed / day.prepTasks.length * 100 : 0) + "%" }} /></div>
+          <strong className="progress-label">{completed} van {day.prepTasks.length} taken gereed</strong>
+        </section>
+        <section className="panel">
+          <div className="section-heading"><div><p className="eyebrow">WERKLIJST</p><h3>Voorbereiding & uitgifte</h3></div><span className="pill pill-neutral">{Math.round(day.prepTasks.length ? completed / day.prepTasks.length * 100 : 0)}%</span></div>
+          <div className="task-list">
+            {day.prepTasks.map((task) => (
+              <label className={task.done ? "task-row done" : "task-row"} key={task.id}>
+                <input type="checkbox" checked={task.done} onChange={(event) => onUpdate(day.date, { prepTasks: day.prepTasks.map((item) => item.id === task.id ? { ...item, done: event.target.checked } : item) })} />
+                <span>{task.text}</span>
+                <button type="button" className="icon-button danger" aria-label="Taak verwijderen" onClick={(event) => {
+                  event.preventDefault();
+                  onUpdate(day.date, { prepTasks: day.prepTasks.filter((item) => item.id !== task.id) });
+                }}>×</button>
+              </label>
+            ))}
+          </div>
+          <form className="task-add-form" onSubmit={onAddTask}>
+            <input className="text-input" value={newTask} onChange={(event) => setNewTask(event.target.value)} placeholder="Eigen taak toevoegen..." />
+            <button className="button button-primary" type="submit">+ Taak</button>
+          </form>
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function PageTitle({ eyebrow, title, copy }: { eyebrow: string; title: string; copy: string }) {
+  return <div className="page-title"><p className="eyebrow">{eyebrow}</p><h2>{title}</h2><p>{copy}</p></div>;
+}
+
+export default App;
