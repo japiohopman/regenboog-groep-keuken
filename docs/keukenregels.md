@@ -53,3 +53,5 @@ De app is een productie- en inkoopplanner, geen voedselveiligheidsprotocol. Cont
 ## Gegevens
 
 De eerste versie bewaart de planning lokaal in de browser. Maak regelmatig een JSON-export via **Export back-up**. Gegevens worden niet automatisch gesynchroniseerd tussen apparaten.
+
+Volgens de huidige keukenafspraak zijn de gebruikelijke Sligro-levermomenten maandag, dinsdag en donderdag. De exacte bestel-cut-off en afwijkingen in feestweken moeten per ronde worden bevestigd.

@@ -28,6 +28,7 @@ function day(
     date,
     weekday,
     mealType,
+    usesRice: menu.toLocaleLowerCase().includes("rijst"),
     menu,
     separateMenu: "",
     dessert: "",

@@ -262,3 +262,4 @@ h1 { margin-bottom:8px; font-size:clamp(26px,3vw,36px); font-weight:800; }
   .page-stack { gap:10px; }
   .shopping-row,.task-row { break-inside:avoid; }
 }
+.rice-checkbox { margin-top: 11px; }

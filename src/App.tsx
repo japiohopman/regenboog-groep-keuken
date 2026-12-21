@@ -364,6 +364,7 @@ function Planning({
               <button className={selectedDay.mealType === "daghap" ? "choice active" : "choice"} onClick={() => onUpdate(selectedDay.date, { mealType: "daghap" })}>Daghap</button>
               <button className={selectedDay.mealType === "maaltijdsoep" ? "choice active" : "choice"} onClick={() => onUpdate(selectedDay.date, { mealType: "maaltijdsoep" })}>Maaltijdsoep</button>
             </div>
+            <label className="confirm-toggle rice-checkbox"><input type="checkbox" checked={selectedDay.usesRice} onChange={(event) => onUpdate(selectedDay.date, { usesRice: event.target.checked })} /> Rijst op het menu</label>
             <label className="field-label" htmlFor="main-menu">Reguliere maaltijd</label>
             <input id="main-menu" className="text-input" value={selectedDay.menu} onChange={(event) => onUpdate(selectedDay.date, { menu: event.target.value })} />
             <label className="field-label" htmlFor="separate-menu">Aparte maaltijd (28 personen)</label>
@@ -429,8 +430,10 @@ function Calculator({
   const separate = settings.scenario === "frost" ? settings.frostSeparatePeople : settings.separatePeople;
   const dayTotal = regular + separate;
   const periodTotal = periodPortions(days, settings);
+  const riceDays = days.filter((day) => day.usesRice);
+  const riceServings = riceDays.reduce((sum, day) => sum + peopleForDay(day, settings).total, 0);
   const riceForDay = riceNeededGrams(dayTotal, settings.riceBatchGrams, settings.riceBatchServings);
-  const riceForPeriod = riceNeededGrams(periodTotal, settings.riceBatchGrams, settings.riceBatchServings);
+  const riceForPeriod = riceNeededGrams(riceServings, settings.riceBatchGrams, settings.riceBatchServings);
   return (
     <div className="page-stack">
       <PageTitle eyebrow="PORTIES, GRAMMEN & OPSCHALEN" title="Portiecalculator" copy="Pas aantallen en uitgangspunten aan. Alle dagtotalen en de bestellijst rekenen direct mee." />
@@ -477,7 +480,7 @@ function Calculator({
           </div>
           <div className="rice-results">
             <div><small>Voor één gewone dag</small><strong>{kgLabel(riceForDay)}</strong><span>{dayTotal} personen</span></div>
-            <div><small>Voor de hele planning</small><strong>{kgLabel(riceForPeriod)}</strong><span>{periodTotal} porties</span></div>
+            <div><small>Voor geplande rijstdagen</small><strong>{kgLabel(riceForPeriod)}</strong><span>{riceServings} porties · {riceDays.length} dagen</span></div>
           </div>
         </section>
 
@@ -503,8 +506,21 @@ function ShoppingList({
   onOpenDay: (date: string) => void;
 }) {
   const [selectedDate, setSelectedDate] = useState("all");
-  const rows = selectedDate === "all" ? shopping : shoppingTotals(days.filter((day) => day.date === selectedDate), settings);
-  const allHaveIngredients = days.every((day) => day.ingredients.length > 0);
+  const selectedDays = selectedDate === "all" ? days : selectedDate === "christmas" ? days.filter((day) => day.date >= "2026-12-25" && day.date <= "2026-12-27") : days.filter((day) => day.date === selectedDate);
+  const rows = selectedDate === "all" ? shopping : shoppingTotals(selectedDays, settings);
+  const allHaveIngredients = selectedDays.every((day) => day.ingredients.length > 0);
+  function exportRows() {
+    if (rows.length === 0) return;
+    const lines = [["Ingrediënt", "Categorie", "Hoeveelheid (kg)", "Dagen"], ...rows.map((item) => [item.name, item.category, (item.grams / 1000).toLocaleString("nl-NL", { maximumFractionDigits: 2 }), item.dates.join(", ")])];
+    const csv = lines.map((row) => row.map((cell) => '"' + String(cell).replace(/"/g, '""') + '"').join(";")).join("\r\n");
+    const blob = new Blob(["\\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "regenbooggroep-bestellijst.csv";
+    link.click();
+    URL.revokeObjectURL(url);
+  }
   return (
     <div className="page-stack">
       <PageTitle eyebrow="SLIGRO & INKOOP" title="Bestellijst" copy="De lijst telt ingrediënten per persoon op naar totale inkoophoeveelheden. Voeg eerst de receptingrediënten toe in de dagplanning." />
@@ -514,9 +530,10 @@ function ShoppingList({
         <span className="pill pill-warning">Nog te bevestigen</span>
       </section>
       <section className="panel">
-        <div className="section-heading"><div><p className="eyebrow">GEAGGREGEERDE INKOOP</p><h3>Ingrediënten en hoeveelheden</h3></div><button className="button button-quiet" onClick={() => window.print()}>Print lijst</button></div>
+        <div className="section-heading"><div><p className="eyebrow">GEAGGREGEERDE INKOOP</p><h3>Ingrediënten en hoeveelheden</h3></div><div className="topbar-actions"><button className="button button-quiet" onClick={exportRows} disabled={rows.length === 0}>CSV export</button><button className="button button-quiet" onClick={() => window.print()}>Print lijst</button></div></div>
         <div className="filter-row">
           <button className={selectedDate === "all" ? "filter-chip active" : "filter-chip"} onClick={() => setSelectedDate("all")}>Hele periode</button>
+          <button className={selectedDate === "christmas" ? "filter-chip active" : "filter-chip"} onClick={() => setSelectedDate("christmas")}>Kerstorder 25–27 dec</button>
           {days.map((day) => (
             <button key={day.date} className={selectedDate === day.date ? "filter-chip active" : "filter-chip"} onClick={() => setSelectedDate(day.date)}>
               {new Date(day.date + "T12:00:00").toLocaleDateString("nl-NL", { day: "numeric", month: "short" })}
@@ -545,7 +562,7 @@ function ShoppingList({
         <div className="section-heading"><div><p className="eyebrow">BESTELRITME</p><h3>Levermomenten vastleggen</h3></div></div>
         <div className="delivery-grid">
           <div className="delivery-item highlighted"><span>23 dec · woensdag</span><strong>Bestellen kerstperiode</strong><small>Beoogde levering 24 dec · maaltijden 25–27 dec</small></div>
-          <div className="delivery-item"><span>Daarna</span><strong>Volgende ronde plannen</strong><small>Leg bestel- en leverdagen vast zodra de Sligro-afspraak bevestigd is.</small></div>
+          <div className="delivery-item"><span>Gebruikelijk ritme</span><strong>Maandag · dinsdag · donderdag</strong><small>Volgens de keukenafspraak. Controleer per feestweek cut-off en bezorgmoment.</small></div>
           <div className="delivery-item"><span>Let op</span><strong>Feestdagen</strong><small>Controleer opening, cut-off en bezorgmomenten rond 31 dec en 1 jan.</small></div>
         </div>
       </section>

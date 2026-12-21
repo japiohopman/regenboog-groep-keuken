@@ -27,6 +27,7 @@ export interface DailyPlan {
   date: string;
   weekday: string;
   mealType: MealType;
+  usesRice: boolean;
   menu: string;
   separateMenu: string;
   dessert: string;
