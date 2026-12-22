@@ -189,9 +189,11 @@ export default function WeatherWidget() {
         ? requestError.message
         : "De weergegevens konden niet worden opgehaald.";
       setError(message);
-      setStatus(snapshot?.data?.liveweer?.length ? "stale" : "error");
+      const fallback = readClientCache(cacheKey)?.snapshot ?? null;
+      if (fallback) setSnapshot(fallback);
+      setStatus(fallback?.data?.liveweer?.length ? "stale" : "error");
     }
-  }, [cacheKey, location, snapshot]);
+  }, [cacheKey, location]);
 
   useEffect(() => {
     void refresh();
