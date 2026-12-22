@@ -43,7 +43,7 @@ function day(
 export const initialDays: DailyPlan[] = [
   day("2026-12-25", "Vrijdag", "Menu nog te bepalen", "daghap", "Vrijdag 25 december is eerste kerstdag. Kerstmenu nog kiezen."),
   day("2026-12-26", "Zaterdag", "Surinaamse kip ketjap met moksi alesi", "daghap", "Tweede kerstdag. Receptbasis voor 82 reguliere porties; bij vorst opschalen naar 222. Aparte groep vervalt op zaterdag."),
-  day("2026-12-27", "Zondag", "Harira met Turks brood en yoghurt-tahindip", "maaltijdsoep", "Linzen, kikkererwten en paprikapoeder. Receptbasis voor 82 reguliere porties; aparte 28 nog apart afstemmen. Bron en schaalhoeveelheden: docs/recepten-kerstperiode.md."),
+  day("2026-12-27", "Zondag", "Harira met Turks brood en yoghurt-tahindip", "maaltijdsoep", "Werkversie: 110 personen, 55 liter soep (500 ml p.p.), 28–29 grote Turkse broden en 8–10 kg yoghurt voor de dip. Hoeveelheden en productverpakkingen controleren in docs/recepten-kerstperiode.md."),
   day("2026-12-28", "Maandag", "Hachee met aardappelpuree en rode kool"),
   day("2026-12-29", "Dinsdag", "Kip-kerrie met rijst en groenten"),
   day("2026-12-30", "Woensdag", "Aardappel-preischotel met gehakt", "daghap", "Bestelling/levering voor de jaarwisseling tijdig afstemmen."),
