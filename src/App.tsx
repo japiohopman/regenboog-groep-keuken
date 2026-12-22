@@ -176,7 +176,7 @@ function App() {
     <div className="app-shell">
       <header className="topbar">
         <a className="brand" href="#top" onClick={() => setTab("dashboard")}>
-          <img className="brand-logo" src={`${import.meta.env.BASE_URL}drg-mark.svg`} alt="De Regenboog Groep" />
+          <img className="brand-logo" src={`${import.meta.env.BASE_URL}assets/brand/drg-logo.jpg`} alt="De Regenboog Groep" />
           <span><strong>De Regenboog Groep</strong><small>Keukenplanner</small></span>
         </a>
         <div className="topbar-actions">
