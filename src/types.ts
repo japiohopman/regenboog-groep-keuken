@@ -24,6 +24,7 @@ export interface PrepTask {
 }
 
 export interface DailyPlan {
+  periodId?: string;
   date: string;
   weekday: string;
   mealType: MealType;
@@ -50,7 +51,20 @@ export interface AppSettings {
   riceBatchServings: number;
 }
 
+export interface PlanningPeriod {
+  id: string;
+  name: string;
+  /** Inclusive first day of the operational period. */
+  startDate: string;
+  /** Exclusive closing date: the first day the period is no longer active. */
+  endDate: string;
+  status: "active" | "archived";
+  settings: AppSettings;
+}
+
 export interface AppState {
   settings: AppSettings;
   days: DailyPlan[];
+  periods: PlanningPeriod[];
+  activePeriodId: string;
 }

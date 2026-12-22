@@ -8,7 +8,8 @@ De eerste release is een client-side webapp: React + TypeScript + Vite. Er is ge
 
 - \`src/App.tsx\`: navigatie en de eerste schermen (overzicht, dagplanning, calculator, bestellijst en mise-en-place).
 - \`src/types.ts\`: gedeelde datamodellen voor dagen, portie-instellingen, ingrediënten en taken.
-- \`src/data/initialPlan.ts\`: startdata voor de periode 25 december 2026 t/m 4 januari 2027.
+- \`src/data/initialPlan.ts\`: voorbeeldmenu's voor de eerste dagen van de winteropvang.
+- \`src/components/PlanningPeriodManager.tsx\`: beheren, aanmaken en archiveren van seizoensbrede planningsperioden.
 - \`src/lib/calculations.ts\`: pure rekenfuncties voor bezetting, porties, rijst en gecombineerde inkoop.
 - \`src/styles.css\`: responsive vormgeving voor desktop en mobiel.
 
@@ -16,7 +17,9 @@ De berekeningen staan los van de schermen zodat ze later eenvoudiger getest en h
 
 ## Opslag in versie 0.1
 
-De app bewaart de planning in browseropslag onder \`regenbooggroep-keukenplanner-v1\`. Via de JSON-export kan een back-up worden gemaakt en op een ander apparaat worden teruggezet.
+De app bewaart planningsperioden, daggegevens en periodegebonden keukeninstellingen in browseropslag onder \`regenbooggroep-keukenplanner-v1\`. Via de JSON-export kan een back-up worden gemaakt en op een ander apparaat worden teruggezet.
+
+De winteropvang is standaard ingesteld van 1 december t/m 31 maart; 1 april is de sluitingsdatum en valt buiten de periode. Iedere periode heeft een eigen start- en sluitingsdatum. Een nieuwe periode kan op basis van een eerdere periode worden aangemaakt, waarbij menu's, ingrediënten, mise-en-place taken en keukeninstellingen afzonderlijk kunnen worden overgenomen. Dagregistraties, afvinkstatussen en notities worden niet gekopieerd.
 
 Let op: browseropslag synchroniseert niet automatisch tussen apparaten. Een back-up verplaatsen is in deze versie handmatig.
 

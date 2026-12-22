@@ -11,7 +11,9 @@ import {
   riceNeededGrams,
   shoppingTotals,
 } from "./lib/calculations";
-import type { AppState, DailyPlan, Ingredient, IngredientScope } from "./types";
+import type { AppState, DailyPlan, Ingredient, IngredientScope, PlanningPeriod } from "./types";
+import PlanningPeriodManager from "./components/PlanningPeriodManager";
+import type { CreatePlanningPeriodInput } from "./components/PlanningPeriodManager";
 import WeatherWidget from "./components/WeatherWidget";
 import CalculatorWidget from "./components/CalculatorWidget";
 import ToolWindow from "./components/ToolWindow";
@@ -68,18 +70,82 @@ function printPage(scope: "planner" | "prep") {
   window.print();
 }
 
+function defaultPlanningPeriod(settings: AppState["settings"]): PlanningPeriod {
+  return {
+    id: "winteropvang-2026-2027",
+    name: "Winteropvang 2026–2027",
+    startDate: "2026-12-01",
+    endDate: "2027-04-01",
+    status: "active",
+    settings: { ...settings, portions: { ...settings.portions } },
+  };
+}
+
+function blankDay(date: string, periodId: string): DailyPlan {
+  const parsed = new Date(date + "T12:00:00");
+  const weekday = parsed.toLocaleDateString("nl-NL", { weekday: "long" });
+  return {
+    periodId,
+    date,
+    weekday: weekday.charAt(0).toLocaleUpperCase("nl-NL") + weekday.slice(1),
+    mealType: "daghap",
+    usesRice: false,
+    riceScope: "regular",
+    menu: "Nog in te vullen",
+    separateMenu: "",
+    dessert: "",
+    note: "",
+    status: "idee",
+    ingredients: [],
+    prepTasks: [],
+  };
+}
+
+function fillPeriodDays(existingDays: DailyPlan[], period: PlanningPeriod): DailyPlan[] {
+  const byDate = new Map(existingDays.map((day) => [day.date, { ...day, periodId: period.id }]));
+  const result: DailyPlan[] = [];
+  const cursor = new Date(period.startDate + "T12:00:00");
+  const end = new Date(period.endDate + "T12:00:00");
+  while (cursor < end) {
+    const date = dateKey(cursor);
+    result.push(byDate.get(date) ?? blankDay(date, period.id));
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return result;
+}
+
+function normalizeAppState(value: AppState): AppState {
+  const settings = value.settings ?? initialSettings;
+  const periods = Array.isArray(value.periods) && value.periods.length > 0
+    ? value.periods.map((period) => ({ ...period, settings: period.settings ?? settings }))
+    : [defaultPlanningPeriod(settings)];
+  const activePeriodId = value.activePeriodId && periods.some((period) => period.id === value.activePeriodId)
+    ? value.activePeriodId
+    : periods[0].id;
+  const originalDays = Array.isArray(value.days) ? value.days : initialDays;
+  const normalizedDays = originalDays.map((day) => ({
+    ...day,
+    periodId: day.periodId ?? periods[0].id,
+    ingredients: day.ingredients ?? [],
+    prepTasks: day.prepTasks ?? [],
+  }));
+  const knownIds = new Set(periods.map((period) => period.id));
+  const periodDays = periods.flatMap((period) =>
+    fillPeriodDays(normalizedDays.filter((day) => day.periodId === period.id), period)
+  );
+  const orphanDays = normalizedDays.filter((day) => !knownIds.has(day.periodId ?? ""));
+  return { settings, periods, activePeriodId, days: [...periodDays, ...orphanDays] };
+}
+
 function loadState(): AppState {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
       const parsed = JSON.parse(stored) as AppState;
       if (parsed?.settings && Array.isArray(parsed.days) && parsed.days.length > 0) {
-        // Migrate unchanged v0.1 defaults to the updated kitchen count, preserving all other user edits.
         if (parsed.settings.standardPeople === 75 && parsed.settings.separatePeople === 28) {
           parsed.settings.standardPeople = 82;
         }
-        // Voeg nieuwe standaardtaken toe aan bestaande lokale planningen zonder
-        // afgevinkte taken of eigen notities van de gebruiker te overschrijven.
         parsed.days = parsed.days.map((day) => {
           const defaults = initialDays.find((item) => item.date === day.date);
           if (!defaults) return day;
@@ -87,15 +153,21 @@ function loadState(): AppState {
           const missingTasks = defaults.prepTasks.filter((task) => !existingIds.has(task.id));
           return { ...day, prepTasks: [...missingTasks, ...(day.prepTasks ?? [])] };
         });
-        // Oude handmatige normaal/vorst-keuze wordt niet meer gebruikt.
         delete parsed.settings.scenario;
-        return parsed;
+        return normalizeAppState(parsed);
       }
     }
   } catch {
     // Een onleesbare lokale back-up overschrijft de startplanning niet.
   }
-  return { settings: initialSettings, days: initialDays };
+  const period = defaultPlanningPeriod(initialSettings);
+  const seededDays = initialDays.map((day) => ({ ...day, periodId: period.id }));
+  return {
+    settings: initialSettings,
+    periods: [period],
+    activePeriodId: period.id,
+    days: fillPeriodDays(seededDays, period),
+  };
 }
 
 function NumberField({
@@ -161,6 +233,12 @@ function PlannerDateLabel({ date, view }: { date: string; view: PlannerView }) {
 
 function App() {
   const [data, setData] = useState<AppState>(loadState);
+  const activePeriod = data.periods.find((period) => period.id === data.activePeriodId) ?? data.periods[0];
+  const activePeriodId = activePeriod.id;
+  const activeDays = useMemo(
+    () => data.days.filter((day) => day.periodId === activePeriodId).sort((a, b) => a.date.localeCompare(b.date)),
+    [data.days, activePeriodId],
+  );
   const weatherState = usePublishedWeather();
   const frostDates = useMemo(
     () => getFreezingForecastDates(weatherState.snapshot),
@@ -172,13 +250,15 @@ function App() {
   const [minimizedWidgets, setMinimizedWidgets] = useState<ToolId[]>([]);
   const [activeWidget, setActiveWidget] = useState<ToolId | null>(null);
   const todayKey = dateKey(new Date());
-  const [selectedDate, setSelectedDate] = useState(() =>
-    data.days.find((day) => day.date === todayKey)?.date
-      ?? data.days.find((day) => day.date >= todayKey)?.date
-      ?? data.days[0]?.date
-      ?? todayKey
-  );
-  const [plannerDate, setPlannerDate] = useState(todayKey);
+  const [selectedDate, setSelectedDate] = useState(() => {
+    const initialPeriod = data.periods.find((period) => period.id === data.activePeriodId) ?? data.periods[0];
+    const initialPeriodDays = data.days.filter((day) => day.periodId === initialPeriod.id);
+    return initialPeriodDays.find((day) => day.date >= todayKey && day.menu !== "Nog in te vullen")?.date
+      ?? initialPeriodDays.find((day) => day.date >= todayKey)?.date
+      ?? initialPeriodDays[0]?.date
+      ?? todayKey;
+  });
+  const [plannerDate, setPlannerDate] = useState(selectedDate);
   const [newIngredient, setNewIngredient] = useState({
     name: "", category: "Overig", gramsPerPerson: 0, scope: "regular" as IngredientScope,
   });
@@ -188,11 +268,20 @@ function App() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
   }, [data]);
 
-  const selectedDay = data.days.find((day) => day.date === selectedDate) ?? data.days[0];
-  const settings = data.settings;
+  useEffect(() => {
+    const nextDate = activeDays.find((day) => day.date >= todayKey && day.menu !== "Nog in te vullen")?.date
+      ?? activeDays.find((day) => day.date >= todayKey)?.date
+      ?? activeDays[0]?.date
+      ?? todayKey;
+    setSelectedDate(nextDate);
+    setPlannerDate(nextDate);
+  }, [activePeriodId]);
+
+  const selectedDay = activeDays.find((day) => day.date === selectedDate) ?? activeDays[0];
+  const settings = activePeriod.settings ?? data.settings;
   const shopping = useMemo(
-    () => shoppingTotals(data.days, settings, frostDates),
-    [data.days, settings, frostDates],
+    () => shoppingTotals(activeDays, settings, frostDates),
+    [activeDays, settings, frostDates],
   );
   const portionTotal = settings.portions.meatGrams + settings.portions.vegetableGrams + settings.portions.starchGrams;
 
@@ -235,22 +324,114 @@ function App() {
   }, [activeWidget]);
 
   function updateSettings(patch: Partial<AppState["settings"]>) {
-    setData((current) => ({ ...current, settings: { ...current.settings, ...patch } }));
+    setData((current) => ({
+      ...current,
+      settings: { ...current.settings, ...patch },
+      periods: current.periods.map((period) => period.id === activePeriodId
+        ? { ...period, settings: { ...period.settings, ...patch } }
+        : period),
+    }));
   }
 
   function updateDay(date: string, patch: Partial<DailyPlan>) {
     setData((current) => ({
       ...current,
-      days: current.days.map((day) => day.date === date ? { ...day, ...patch } : day),
+      days: current.days.map((day) => day.periodId === activePeriodId && day.date === date ? { ...day, ...patch } : day),
     }));
   }
 
   function updateIngredient(date: string, id: string, patch: Partial<Ingredient>) {
-    const day = data.days.find((item) => item.date === date);
+    const day = activeDays.find((item) => item.date === date);
     if (!day) return;
     updateDay(date, {
       ingredients: day.ingredients.map((item) => item.id === id ? { ...item, ...patch } : item),
     });
+  }
+
+  function selectPlanningPeriod(id: string) {
+    setData((current) => ({ ...current, activePeriodId: id }));
+  }
+
+  function archivePlanningPeriod(id: string, archived: boolean) {
+    setData((current) => ({
+      ...current,
+      periods: current.periods.map((period) => period.id === id
+        ? { ...period, status: archived ? "archived" : "active" }
+        : period),
+    }));
+  }
+
+  function createPlanningPeriod(input: CreatePlanningPeriodInput) {
+    if (input.startDate >= input.endDate) {
+      window.alert("De sluitingsdatum moet na de startdatum liggen.");
+      return;
+    }
+    const overlaps = data.periods.some((period) => input.startDate < period.endDate && input.endDate > period.startDate);
+    if (overlaps) {
+      window.alert("Deze periode overlapt met een bestaande planning. Kies datums die aansluiten of los van elkaar liggen.");
+      return;
+    }
+    const sourcePeriod = data.periods.find((period) => period.id === input.sourcePeriodId) ?? activePeriod;
+    const sourceDays = data.days.filter((day) => day.periodId === sourcePeriod.id);
+    const id = input.startDate + "-" + Date.now();
+    const period: PlanningPeriod = {
+      id,
+      name: input.name,
+      startDate: input.startDate,
+      endDate: input.endDate,
+      status: "active",
+      settings: input.copySettings
+        ? { ...sourcePeriod.settings, portions: { ...sourcePeriod.settings.portions } }
+        : { ...initialSettings, portions: { ...initialSettings.portions } },
+    };
+    const sourceByWeekday = new Map<string, DailyPlan[]>();
+    sourceDays.filter((day) => day.menu !== "Nog in te vullen").forEach((day) => {
+      const weekday = day.weekday.toLocaleLowerCase("nl-NL");
+      sourceByWeekday.set(weekday, [...(sourceByWeekday.get(weekday) ?? []), day]);
+    });
+    const templateUseCounts = new Map<string, number>();
+    const newDays: DailyPlan[] = [];
+    const cursor = new Date(input.startDate + "T12:00:00");
+    const end = new Date(input.endDate + "T12:00:00");
+    while (cursor < end) {
+      const date = dateKey(cursor);
+      const blank = blankDay(date, id);
+      const weekday = blank.weekday.toLocaleLowerCase("nl-NL");
+      const weekdayTemplates = sourceByWeekday.get(weekday) ?? [];
+      const useIndex = templateUseCounts.get(weekday) ?? 0;
+      const template = weekdayTemplates.length > 0
+        ? weekdayTemplates[useIndex % weekdayTemplates.length]
+        : undefined;
+      templateUseCounts.set(weekday, useIndex + 1);
+      const copied: DailyPlan = template ? {
+        ...blank,
+        ...(input.copyMenus ? {
+          mealType: template.mealType,
+          usesRice: template.usesRice,
+          riceScope: template.riceScope,
+          menu: template.menu,
+          separateMenu: template.separateMenu,
+          dessert: template.dessert,
+        } : {}),
+        ingredients: input.copyIngredients
+          ? template.ingredients.map((ingredient, index) => ({ ...ingredient, id: date + "-ingredient-" + (index + 1) }))
+          : [],
+        prepTasks: input.copyTasks
+          ? template.prepTasks.map((task, index) => ({ ...task, id: date + "-task-" + (index + 1), done: false }))
+          : [],
+      } : blank;
+      newDays.push(copied);
+      cursor.setDate(cursor.getDate() + 1);
+    }
+    setData((current) => ({
+      ...current,
+      periods: [...current.periods, period],
+      activePeriodId: id,
+      days: [...current.days, ...newDays],
+    }));
+    setTab("planning");
+    setSelectedDate(input.startDate);
+    setPlannerDate(input.startDate);
   }
 
   function addIngredient(event: FormEvent<HTMLFormElement>) {
@@ -293,8 +474,16 @@ function App() {
         const parsed = JSON.parse(String(reader.result)) as { data?: AppState };
         if (parsed.data?.settings && Array.isArray(parsed.data.days)) {
           delete parsed.data.settings.scenario;
-          setData(parsed.data);
-          const restoredDate = parsed.data.days[0]?.date ?? dateKey(new Date());
+          const restoredState = normalizeAppState(parsed.data);
+          setData(restoredState);
+          const today = dateKey(new Date());
+          const restoredPeriodDays = restoredState.days
+            .filter((day) => day.periodId === restoredState.activePeriodId)
+            .sort((a, b) => a.date.localeCompare(b.date));
+          const restoredDate = restoredPeriodDays.find((day) => day.date >= today && day.menu !== "Nog in te vullen")?.date
+            ?? restoredPeriodDays.find((day) => day.date >= today)?.date
+            ?? restoredPeriodDays[0]?.date
+            ?? today;
           setSelectedDate(restoredDate);
           setPlannerDate(restoredDate);
           window.alert("Back-up geladen.");
@@ -373,19 +562,19 @@ function App() {
       <main id="top" className="main-wrap">
 
         {tab === "dashboard" && (
-          <Dashboard data={data} frostDates={frostDates}
+          <Dashboard data={{ ...data, days: activeDays, settings }} frostDates={frostDates}
             onOpenDay={navigateToDay} onOpenPlanning={() => setTab("planning")}
             onOpenShopping={() => setTab("shopping")} onOpenPrep={() => setTab("prep")} />
         )}
         {tab === "planning" && (
-          <Planning days={data.days} settings={settings} frostDates={frostDates}
+          <Planning days={activeDays} settings={settings} periods={data.periods} activePeriod={activePeriod} onSelectPeriod={selectPlanningPeriod} onCreatePeriod={createPlanningPeriod} onArchivePeriod={archivePlanningPeriod} frostDates={frostDates}
             weatherSnapshot={weatherState.snapshot}
             calendarDate={plannerDate} onCalendarDateChange={setPlannerDate}
             onSelect={selectPlannedDay} onUpdate={updateDay}
             newIngredient={newIngredient} setNewIngredient={setNewIngredient} onAddIngredient={addIngredient}
             onUpdateIngredient={updateIngredient}
             onDeleteIngredient={(date, id) => {
-              const day = data.days.find((item) => item.date === date);
+              const day = activeDays.find((item) => item.date === date);
               if (day) updateDay(date, { ingredients: day.ingredients.filter((item) => item.id !== id) });
             }} />
         )}
@@ -394,9 +583,9 @@ function App() {
             <BackupTools onExport={exportBackup} onImport={importBackup} />
           </div>
         )}
-        {tab === "shopping" && <ShoppingList days={data.days} settings={settings} shopping={shopping} frostDates={frostDates} onOpenDay={navigateToDay} />}
+        {tab === "shopping" && <ShoppingList days={activeDays} settings={settings} shopping={shopping} frostDates={frostDates} onOpenDay={navigateToDay} />}
         {tab === "prep" && (
-          <PrepBoard day={selectedDay} selectedDate={selectedDate} days={data.days} onSelect={setSelectedDate}
+          <PrepBoard day={selectedDay} selectedDate={selectedDate} days={activeDays} onSelect={setSelectedDate}
             onUpdate={updateDay} newTask={newTask} setNewTask={setNewTask} onAddTask={addTask} />
         )}
 
@@ -417,7 +606,7 @@ function App() {
           } active={activeWidget === id} onFocus={() => setActiveWidget(id)}
             onClose={() => closeWidget(id)} onMinimize={() => minimizeWidget(id)}>
             {id === "calculator" && <CalculatorWidget active={activeWidget === "calculator"} />}
-            {id === "portions" && <PortionCalculator settings={settings} days={data.days} frostDates={frostDates}
+            {id === "portions" && <PortionCalculator settings={settings} days={activeDays} frostDates={frostDates}
               portionTotal={portionTotal} onUpdateSettings={updateSettings} />}
             {id === "capacity" && <CapacityOverview settings={settings} />}
           </ToolWindow>
@@ -448,6 +637,7 @@ function Dashboard({
   onOpenPrep: () => void;
 }) {
   const nextOrder = getNextSligroOrder();
+  const upcomingDays = data.days.filter((day) => day.date >= dateKey(new Date()) && day.menu !== "Nog in te vullen").slice(0, 4);
   return (
     <div className="page-stack">
       <div className="dashboard-grid">
@@ -477,7 +667,8 @@ function Dashboard({
       <section className="panel">
         <div className="section-heading"><div><p className="eyebrow">EERSTVOLGENDE DAGEN</p><h3>Menu-overzicht</h3></div><button className="text-button" onClick={onOpenPlanning}>Alle dagen bekijken →</button></div>
         <div className="upcoming-list">
-          {data.days.slice(0, 4).map((day) => {
+          {upcomingDays.length === 0 ? <p className="microcopy">Er zijn nog geen maaltijden ingepland voor de komende dagen.</p> : null}
+          {upcomingDays.map((day) => {
             const counts = peopleForDay(day, data.settings, frostDates);
             const d = new Date(day.date + "T12:00:00");
             return (
@@ -554,11 +745,16 @@ function FrostPrepAlert({ warning, frostPortions }: { warning: SundayFrostForeca
 
 
 function Planning({
-  days, settings, frostDates, weatherSnapshot, calendarDate, onCalendarDateChange, onSelect, onUpdate,
+  days, settings, periods, activePeriod, onSelectPeriod, onCreatePeriod, onArchivePeriod, frostDates, weatherSnapshot, calendarDate, onCalendarDateChange, onSelect, onUpdate,
   newIngredient, setNewIngredient, onAddIngredient, onUpdateIngredient, onDeleteIngredient,
 }: {
   days: DailyPlan[];
   settings: AppState["settings"];
+  periods: PlanningPeriod[];
+  activePeriod: PlanningPeriod;
+  onSelectPeriod: (id: string) => void;
+  onCreatePeriod: (input: CreatePlanningPeriodInput) => void;
+  onArchivePeriod: (id: string, archived: boolean) => void;
   frostDates: readonly string[];
   weatherSnapshot: PublishedWeather | null;
   calendarDate: string;
@@ -674,6 +870,7 @@ function Planning({
     <div className="page-stack">
       <PageTitle eyebrow="KEUKENPLANNER" title="Planner" copy="Plan en bewerk de maaltijden per dag. Wissel tussen dag-, week- en maandweergave." />
       <FrostPrepAlert warning={frostPrepWarning} frostPortions={settings.frostStandardPeople + settings.frostSeparatePeople} />
+      <PlanningPeriodManager periods={periods} activePeriod={activePeriod} onSelect={onSelectPeriod} onCreate={onCreatePeriod} onArchive={onArchivePeriod} />
 
       <div className="planner-toolbar">
         <div className="planner-view-tabs" role="group" aria-label="Agendaweergave">

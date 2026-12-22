@@ -1773,3 +1773,24 @@ h1 { margin-bottom:8px; font-size:clamp(26px,3vw,36px); font-weight:800; }
   .print-task-check { width: 15pt; flex: 0 0 15pt; font-size: 13pt; }
   .print-task-list li small { margin-left: auto; color: #66766b; font-size: 8pt; }
 }
+
+
+/* Configureerbare winteropvang- en planningsperioden */
+.planning-period-manager { border-color: #dce8e1; }
+.planning-period-current { display: grid; grid-template-columns: minmax(0, 1fr); gap: 5px; }
+.planning-period-current .field-label { margin-top: 0; }
+.planning-period-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 7px; }
+.planning-period-form { margin-top: 17px; padding-top: 16px; border-top: 1px solid var(--line); }
+.planning-period-form-grid { display: grid; grid-template-columns: minmax(0, 1fr) repeat(2, minmax(170px, .7fr)); gap: 10px; }
+.period-field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; color: #5c6e63; font-size: 10px; font-weight: 700; }
+.period-field-wide { min-width: 0; }
+.period-copy-options { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 16px; margin: 8px 0 12px; }
+.period-copy-options label { display: flex; align-items: center; gap: 8px; color: #52645a; font-size: 11px; }
+.period-copy-options input { accent-color: var(--green); }
+.planning-period-submit { display: flex; justify-content: flex-end; margin-top: 12px; }
+@media (max-width: 700px) {
+  .planning-period-form-grid { grid-template-columns: 1fr; gap: 0; }
+  .period-copy-options { grid-template-columns: 1fr; }
+  .planning-period-actions { justify-content: stretch; }
+  .planning-period-actions .button { flex: 1; }
+}
