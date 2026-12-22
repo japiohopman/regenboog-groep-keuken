@@ -3,6 +3,9 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [main]
+  schedule:
+    # Eén centrale weerupdate per uur; 17 minuten na het hele uur.
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -16,8 +19,6 @@ concurrency:
 
 jobs:
   build:
-    # Also attach the build job to this environment so its environment-scoped
-    # WEERLIVE_API_KEY secret is available while Vite creates the public bundle.
     environment:
       name: github-pages
     runs-on: ubuntu-latest
@@ -30,20 +31,23 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Verify Weerlive configuration
-        run: |
-          if [ -z "$VITE_WEERLIVE_API_KEY" ]; then
-            echo "::warning::WEERLIVE_API_KEY is missing. The planner will still be deployed, but the weather widget will remain unconfigured."
-          else
-            echo "Weerlive API key is configured."
-          fi
+      - name: Prepare hourly weather cache key
+        id: weather-cache-key
+        run: echo "hour=$(date -u +'%Y%m%d%H')" >> "$GITHUB_OUTPUT"
+      - name: Restore shared Weerlive snapshot
+        uses: actions/cache@v4
+        with:
+          path: .weather-cache/weather.json
+          key: weather-snapshot-${{ steps.weather-cache-key.outputs.hour }}
+          restore-keys: |
+            weather-snapshot-
+      - name: Fetch shared weather snapshot when due
+        run: npm run weather:fetch
         env:
-          VITE_WEERLIVE_API_KEY: ${{ secrets.VITE_WEERLIVE_API_KEY || secrets.WEERLIVE_API_KEY }}
+          WEERLIVE_API_KEY: ${{ secrets.VITE_WEERLIVE_API_KEY || secrets.WEERLIVE_API_KEY }}
+          WEERLIVE_LOCATION: Amsterdam
       - name: Build app
         run: npm run build
-        env:
-          VITE_WEERLIVE_API_KEY: ${{ secrets.VITE_WEERLIVE_API_KEY || secrets.WEERLIVE_API_KEY }}
-          VITE_WEERLIVE_LOCATION: Amsterdam
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload Pages artifact
