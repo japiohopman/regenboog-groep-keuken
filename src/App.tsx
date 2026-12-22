@@ -20,7 +20,7 @@ import {
   getFreezingForecastDates,
   getSundayFrostForWednesday,
 } from "./lib/weather";
-import type { SundayFrostForecast, PublishedWeather, WeatherClientState } from "./lib/weather";
+import type { SundayFrostForecast, PublishedWeather } from "./lib/weather";
 import {
   getNextSligroOrder,
   getOrderGroupForMealDate,
