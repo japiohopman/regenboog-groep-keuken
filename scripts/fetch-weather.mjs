@@ -4,7 +4,7 @@ import { dirname, resolve } from "node:path";
 const API_ENDPOINT = "https://weerlive.nl/api/weerlive_api_v2.php";
 const CACHE_DURATION_MS = 60 * 60 * 1000;
 const STALE_FALLBACK_MS = 6 * 60 * 60 * 1000;
-const location = (process.env.WEERLIVE_LOCATION ?? "Amsterdam").trim() || "Amsterdam";
+const location = (process.env.WEERLIVE_LOCATION ?? process.env.VITE_WEERLIVE_LOCATION ?? "Amsterdam").trim() || "Amsterdam";
 const apiKey = (process.env.WEERLIVE_API_KEY ?? process.env.VITE_WEERLIVE_API_KEY ?? "").trim();
 const cacheFile = resolve(".weather-cache/weather.json");
 const publicFile = resolve("public/weather.json");
