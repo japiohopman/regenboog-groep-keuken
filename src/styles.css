@@ -617,6 +617,7 @@ h1 { margin-bottom:8px; font-size:clamp(26px,3vw,36px); font-weight:800; }
 }
 
 .topbar-main .nav-icon {
+  display: inline-flex;
   font-size: 12px;
   line-height: 1;
 }
@@ -942,6 +943,7 @@ h1 { margin-bottom:8px; font-size:clamp(26px,3vw,36px); font-weight:800; }
   }
 
   .topbar-main .nav-icon {
+    display: inline-flex;
     font-size: 11px;
   }
 
