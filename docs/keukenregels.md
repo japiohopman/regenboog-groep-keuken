@@ -47,7 +47,7 @@ De aparte groep wordt op zaterdag automatisch op nul gezet. Voor deze planning z
 
 ## Maaltijdsoep
 
-Zondag 27 december staat vast als Harira met linzen, kikkererwten, Turks brood en yoghurt-tahindip. De receptbasis is berekend op 82 reguliere porties. De aparte 28 worden pas toegevoegd wanneer bevestigd is dat zij dezelfde soep krijgen.
+Zondag 27 december staat als werkplanning op Harira met linzen, kikkererwten, Turks brood en yoghurt-tahindip voor circa 110 personen. Richtopbrengst: 55 liter afgewerkte soep (500 ml p.p.). Voor Turks brood zijn 28 grote broden het rekenkundige minimum bij vier stukken per brood; 29 geeft een kleine marge. Voor de dip is 8 kg yoghurt een ruime startinschatting; 10 kg is ook mogelijk. Zie de actuele werkversie en open verpakkingsvragen in docs/recepten-kerstperiode.md.
 
 Zondag 3 januari is een tweede maaltijdsoepdag; de soepkeuze is in de app voorlopig als voorstel opgenomen en kan worden aangepast.
 
