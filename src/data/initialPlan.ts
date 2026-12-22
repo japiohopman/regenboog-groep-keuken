@@ -10,23 +10,35 @@ const commonTasks = [
 ];
 
 function tasksFor(date: string): PrepTask[] {
-  const daySpecificTasks =
+  const daySpecificTasks: PrepTask[] =
     date === "2026-12-25"
-      ? [
-          "Voor zaterdag 26 december: 1,5 kg droge jarpesie/bonen afwegen en een nacht afgedekt in de koelkast weken.",
-        ]
+      ? [{
+          id: date + "-prep-soak-jarpesie",
+          text: "Voor zaterdag 26 december: 1,5 kg droge jarpesie/bonen afwegen en een nacht afgedekt in de koelkast weken.",
+          done: false,
+        }]
       : date === "2026-12-26"
         ? [
-            "Voor zondag 27 december: 1,5 kg droge kikkererwten afwegen, wassen en een nacht afgedekt in de koelkast weken.",
-            "Voor Harira: 1,5 kg rode linzen afwegen en wassen; niet weken, pas op de kookdag toevoegen.",
+            {
+              id: date + "-prep-soak-chickpeas",
+              text: "Voor zondag 27 december: 1,5 kg droge kikkererwten afwegen, wassen en een nacht afgedekt in de koelkast weken.",
+              done: false,
+            },
+            {
+              id: date + "-prep-lentils",
+              text: "Voor Harira: 1,5 kg rode linzen afwegen en wassen; niet weken, pas op de kookdag toevoegen.",
+              done: false,
+            },
           ]
         : [];
 
-  return [...daySpecificTasks, ...commonTasks].map((text, index) => ({
+  const standardTasks = commonTasks.map((text, index) => ({
     id: date + "-task-" + (index + 1),
     text,
     done: false,
   }));
+
+  return [...daySpecificTasks, ...standardTasks];
 }
 
 function day(
