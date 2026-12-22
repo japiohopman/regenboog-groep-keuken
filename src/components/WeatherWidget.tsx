@@ -1,6 +1,6 @@
 import WeatherIcon from "./WeatherIcon";
-import { formatForecastDay } from "../lib/weather";
 import type { WeatherClientState } from "../lib/weather";
+import { dateKey, parseForecastDate } from "../lib/weather";
 
 function formatTime(value: string | null | undefined): string {
   if (!value) return "Nog niet bijgewerkt";
@@ -14,6 +14,21 @@ function formatTime(value: string | null | undefined): string {
   });
 }
 
+function temperature(value: number | string | undefined): string {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? `${Math.round(parsed)}°` : "—";
+}
+
+function getWeekDates(from: Date): Date[] {
+  const start = new Date(from.getFullYear(), from.getMonth(), from.getDate(), 12);
+  const daysUntilSunday = (7 - start.getDay()) % 7;
+  return Array.from({ length: daysUntilSunday + 1 }, (_, index) => {
+    const day = new Date(start);
+    day.setDate(start.getDate() + index);
+    return day;
+  });
+}
+
 export default function WeatherWidget({
   weatherState,
 }: {
@@ -24,115 +39,78 @@ export default function WeatherWidget({
   const weather = snapshot?.data ?? null;
   const live = weather?.liveweer?.[0];
   const forecasts = weather?.wk_verw ?? [];
-  const frostDays = forecasts.filter((day) => Number.isFinite(Number(day.min_temp)) && Number(day.min_temp) <= 0);
-  const quota = weather?.api?.[0];
+  const forecastsByDate = new Map(
+    forecasts.flatMap((forecast) => {
+      const parsed = parseForecastDate(forecast.dag);
+      return parsed ? [[dateKey(parsed), forecast] as const] : [];
+    }),
+  );
+  const todayKey = dateKey(new Date());
+  const weekDates = getWeekDates(new Date());
+  const statusMessage = snapshot?.status === "missing-key"
+    ? "Weerbericht wacht op de eerste geldige Weerlive-snapshot."
+    : snapshot?.status === "quota-exhausted"
+      ? "Daglimiet bereikt; de laatst beschikbare verwachting blijft staan."
+      : snapshot?.status === "stale"
+        ? "Laatste bekende verwachting; verversen is tijdelijk niet gelukt."
+        : error || (loading ? "Weerverwachting ophalen…" : "Weerverwachting nog niet beschikbaar.");
 
   return (
-    <section className="weather-panel" aria-label={`Weerbericht ${location}`}>
+    <section className="weather-panel weather-header-panel" aria-label={`Weersverwachting voor ${location}`}>
       <div className="weather-panel-head">
-        <div>
-          <p className="eyebrow">WEER IN DE GATEN HOUDEN</p>
-          <h3>{location}</h3>
+        <div className="weather-heading-copy">
+          <p className="eyebrow">WEER · {location}</p>
+          <span className="weather-updated">{formatTime(snapshot?.generatedAt)}</span>
         </div>
         <div className="weather-panel-actions">
-          <span className="weather-updated">{formatTime(snapshot?.generatedAt)}</span>
+          {Number(live?.alarm) === 1 && (
+            <span className="weather-strip-alert" title={live?.ltekst && live.ltekst !== "-" ? live.ltekst : "KNMI-waarschuwing actief"}>
+              KNMI-waarschuwing
+            </span>
+          )}
           <button
             className="weather-refresh"
             type="button"
             onClick={() => void refresh()}
             disabled={loading}
             title="Haal de laatst gepubliceerde weergegevens op"
+            aria-label="Weerverwachting vernieuwen"
           >
             ↻ <span>Vernieuwen</span>
           </button>
         </div>
       </div>
 
-      {snapshot?.status === "missing-key" && (
-        <div className="weather-message">
-          <strong>Weer-API nog niet gekoppeld</strong>
-          <p>De gepubliceerde planner heeft nog geen Weerlive-snapshot ontvangen. De volgende automatische update probeert dit opnieuw.</p>
-        </div>
-      )}
-      {snapshot?.status === "quota-exhausted" && (
-        <div className="weather-message weather-message-warning">
-          <strong>Daglimiet Weerlive bereikt</strong>
-          <p>Weerlive heeft geen resterende aanvragen voor vandaag. De laatste beschikbare meting blijft zichtbaar; morgen wordt automatisch opnieuw gecontroleerd.</p>
-        </div>
-      )}
-      {snapshot?.status === "stale" && (
-        <div className="weather-message">
-          <strong>Laatste bekende weergegevens</strong>
-          <p>De meest recente update kon niet worden ververst. De laatst succesvol opgehaalde meting blijft zichtbaar.</p>
-        </div>
-      )}
-      {(snapshot?.status === "error" || (!snapshot && error)) && (
-        <div className="weather-message weather-message-error">
-          <strong>Weerbericht tijdelijk niet beschikbaar</strong>
-          <p>{error || "De weergegevens zijn nog niet beschikbaar."}</p>
-        </div>
-      )}
-      {!live && loading && (
-        <div className="weather-loading" role="status">Gepubliceerde weergegevens ophalen…</div>
-      )}
-
-      {live && (
-        <>
-          <div className="weather-current">
-            <WeatherIcon className="weather-main-icon" condition={live.image} size={82} />
-            <div className="weather-current-copy">
-              <strong className="weather-temperature">{Math.round(Number(live.temp))}°</strong>
-              <span>{live.samenv ?? "Actueel weer"}</span>
-              <small>Gevoelstemperatuur {Math.round(Number(live.gtemp))}°C</small>
+      <div className="weather-forecast weather-header-forecast" aria-label="Verwachting vanaf vandaag tot en met zondag">
+        {weekDates.map((dayDate) => {
+          const key = dateKey(dayDate);
+          const forecast = forecastsByDate.get(key);
+          const isToday = key === todayKey;
+          const minimum = Number(forecast?.min_temp);
+          const hasFrost = Number.isFinite(minimum) && minimum <= 0;
+          const condition = isToday ? (live?.image ?? forecast?.image) : forecast?.image;
+          return (
+            <div className={`weather-forecast-day weather-strip-day${isToday ? " is-today" : ""}${hasFrost ? " has-frost" : ""}`} key={key}>
+              <span>{isToday ? "Vandaag" : dayDate.toLocaleDateString("nl-NL", { weekday: "short", day: "numeric" })}</span>
+              {condition ? <WeatherIcon condition={condition} size={32} /> : <i className="weather-no-icon">—</i>}
+              <strong>{forecast ? temperature(forecast.max_temp) : "—"} <small>{forecast ? temperature(forecast.min_temp) : "—"}</small></strong>
+              <small className="weather-rain">
+                {forecast ? `Regen ${forecast.neersl_perc_dag ?? 0}%` : "Nog geen verwachting"}
+                {isToday && live?.temp !== undefined && live.temp !== "" ? ` · Nu ${temperature(live.temp)}` : ""}
+              </small>
+              {hasFrost && <b className="weather-frost-marker" title="Minimumtemperatuur 0°C of lager">❄</b>}
             </div>
-            <div className="weather-current-stats">
-              <div><span>Wind</span><strong>{live.windr ?? "—"} · {live.windkmh ?? "—"} km/u</strong></div>
-              <div><span>Windkracht</span><strong>{live.windbft ?? "—"} Bft</strong></div>
-            </div>
-          </div>
+          );
+        })}
+      </div>
 
-          {frostDays.length > 0 && (
-            <div className="weather-frost-note">
-              <span className="weather-frost-icon" aria-hidden="true">❄</span>
-              <div>
-                <strong>Vorst in de verwachting</strong>
-                <small>
-                  {frostDays.map((day) => `${formatForecastDay(day.dag)}: ${Math.round(Number(day.min_temp))}°C`).join(" · ")}
-                </small>
-              </div>
-            </div>
-          )}
-
-          <div className="weather-alert">
-            <span className={Number(live.alarm) === 1 ? "weather-alert-dot warning" : "weather-alert-dot"} />
-            <div>
-              <strong>{Number(live.alarm) === 1 ? (live.lkop || "KNMI-waarschuwing actief") : "Geen actieve KNMI-waarschuwing"}</strong>
-              {Number(live.alarm) === 1 && live.ltekst && live.ltekst !== "-" && (
-                <small>{live.ltekst}</small>
-              )}
-            </div>
-          </div>
-
-          <div className="weather-forecast">
-            {forecasts.slice(0, 5).map((day) => (
-              <div className="weather-forecast-day" key={day.dag}>
-                <span>{formatForecastDay(day.dag)}</span>
-                <WeatherIcon condition={day.image} size={42} />
-                <strong>{Math.round(Number(day.max_temp))}° <small>{Math.round(Number(day.min_temp))}°</small></strong>
-                <small className="weather-rain">Regen {day.neersl_perc_dag ?? 0}%</small>
-              </div>
-            ))}
-          </div>
-        </>
+      {(!weather || snapshot?.status !== "ok") && (
+        <div className="weather-message weather-header-message" role="status">{statusMessage}</div>
       )}
-
       <div className="weather-credit">
-        Weergegevens via <a href="https://weerlive.nl/delen.php" target="_blank" rel="noreferrer">Weerlive.nl</a>
+        Weer via <a href="https://weerlive.nl/delen.php" target="_blank" rel="noreferrer">Weerlive</a>
         {" · Iconen "}
         <a href="https://github.com/basmilius/meteocons" target="_blank" rel="noreferrer">Meteocons</a>
-        {quota?.rest_verz !== undefined && quota.max_verz !== undefined && (
-          <span> · Nog {quota.rest_verz} van {quota.max_verz} API-aanvragen beschikbaar vandaag</span>
-        )}
       </div>
     </section>
   );
