@@ -95,7 +95,7 @@ export default function WeatherWidget({
                     <small>{temperature(forecast.min_temp)}</small>
                   </div>
                 ) : (
-                  <strong className="weather-strip-no-data">{currentTemperature ?? "—"}</strong>
+                  <strong className="weather-strip-no-data">{currentTemperature ? `Nu ${currentTemperature}` : "—"}</strong>
                 )}
                 {forecast && (
                   <small className="weather-rain">Regen {forecast.neersl_perc_dag ?? 0}%</small>
