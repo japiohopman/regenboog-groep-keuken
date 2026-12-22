@@ -29,14 +29,20 @@ import {
 } from "./lib/sligro";
 import type { SligroOrderGroupId } from "./lib/sligro";
 
-type Tab = "dashboard" | "planning" | "calculator" | "shopping" | "prep";
+type Tab = "dashboard" | "planning" | "shopping" | "prep" | "tools";
+type ToolsView = "calculator" | "capacity" | "backup";
 const STORAGE_KEY = "regenbooggroep-keukenplanner-v1";
 const tabs: { id: Tab; label: string; icon: string }[] = [
   { id: "dashboard", label: "Overzicht", icon: "◫" },
   { id: "planning", label: "Dagplanning", icon: "▦" },
-  { id: "calculator", label: "Calculator", icon: "∑" },
   { id: "shopping", label: "Bestellijst", icon: "☷" },
   { id: "prep", label: "Mise-en-place", icon: "✓" },
+  { id: "tools", label: "Tools", icon: "⚙" },
+];
+const toolViews: { id: ToolsView; label: string }[] = [
+  { id: "calculator", label: "Calculator" },
+  { id: "capacity", label: "Bezetting & capaciteit" },
+  { id: "backup", label: "Back-up" },
 ];
 
 function loadState(): AppState {
@@ -104,6 +110,7 @@ function App() {
     [weatherState.snapshot],
   );
   const [tab, setTab] = useState<Tab>("dashboard");
+  const [toolsView, setToolsView] = useState<ToolsView>("calculator");
   const [selectedDate, setSelectedDate] = useState("2026-12-25");
   const [newIngredient, setNewIngredient] = useState({
     name: "", category: "Overig", gramsPerPerson: 0, scope: "regular" as IngredientScope,
@@ -116,14 +123,15 @@ function App() {
 
   const selectedDay = data.days.find((day) => day.date === selectedDate) ?? data.days[0];
   const settings = data.settings;
-  const totalPeriodPortions = periodPortions(data.days, settings, frostDates);
-  const totalSoupDays = data.days.filter((day) => day.mealType === "maaltijdsoep").length;
   const shopping = useMemo(
     () => shoppingTotals(data.days, settings, frostDates),
     [data.days, settings, frostDates],
   );
   const nextSligroOrder = getNextSligroOrder();
   const portionTotal = settings.portions.meatGrams + settings.portions.vegetableGrams + settings.portions.starchGrams;
+  const planPeriodLabel = data.days.length > 0
+    ? `${formatDate(data.days[0].date, { day: "numeric", month: "short", year: "numeric" })} — ${formatDate(data.days[data.days.length - 1].date, { day: "numeric", month: "short", year: "numeric" })}`
+    : "Geen actieve planning";
 
   function updateSettings(patch: Partial<AppState["settings"]>) {
     setData((current) => ({ ...current, settings: { ...current.settings, ...patch } }));
@@ -211,9 +219,8 @@ function App() {
           <span><strong>De Regenboog Groep</strong><small>Keukenplanner</small></span>
         </a>
         <div className="topbar-actions">
-          <span className="period-label">25 dec 2026 — 4 jan 2027</span>
+          <span className="period-label">{planPeriodLabel}</span>
           <button className="button button-quiet" onClick={() => window.print()}>Afdrukken</button>
-          <button className="button button-primary" onClick={exportBackup}>Export back-up</button>
         </div>
       </header>
 
@@ -241,9 +248,9 @@ function App() {
         </nav>
 
         {tab === "dashboard" && (
-          <Dashboard data={data} totalPeriodPortions={totalPeriodPortions} totalSoupDays={totalSoupDays}
-            shoppingCount={shopping.length} frostDates={frostDates} weatherState={weatherState}
-            onOpenDay={navigateToDay} onOpenPlanning={() => setTab("planning")} />
+          <Dashboard data={data} frostDates={frostDates} weatherState={weatherState}
+            onOpenDay={navigateToDay} onOpenPlanning={() => setTab("planning")}
+            onOpenShopping={() => setTab("shopping")} onOpenPrep={() => setTab("prep")} />
         )}
         {tab === "planning" && (
           <Planning days={data.days} selectedDay={selectedDay} settings={settings} frostDates={frostDates}
@@ -255,7 +262,21 @@ function App() {
               if (day) updateDay(date, { ingredients: day.ingredients.filter((item) => item.id !== id) });
             }} />
         )}
-        {tab === "calculator" && <Calculator settings={settings} days={data.days} frostDates={frostDates} portionTotal={portionTotal} onUpdateSettings={updateSettings} />}
+        {tab === "tools" && (
+          <div className="tools-page page-stack">
+            <nav className="tools-nav" aria-label="Tools">
+              {toolViews.map((item) => (
+                <button key={item.id} type="button" className={toolsView === item.id ? "tools-nav-item active" : "tools-nav-item"}
+                  aria-pressed={toolsView === item.id} onClick={() => setToolsView(item.id)}>
+                  {item.label}
+                </button>
+              ))}
+            </nav>
+            {toolsView === "calculator" && <Calculator settings={settings} days={data.days} frostDates={frostDates} portionTotal={portionTotal} onUpdateSettings={updateSettings} />}
+            {toolsView === "capacity" && <CapacityOverview settings={settings} />}
+            {toolsView === "backup" && <BackupTools onExport={exportBackup} onImport={importBackup} />}
+          </div>
+        )}
         {tab === "shopping" && <ShoppingList days={data.days} settings={settings} shopping={shopping} frostDates={frostDates} onOpenDay={navigateToDay} />}
         {tab === "prep" && (
           <PrepBoard day={selectedDay} selectedDate={selectedDate} days={data.days} onSelect={setSelectedDate}
@@ -264,7 +285,6 @@ function App() {
 
         <footer className="app-footer">
           <span>Regenbooggroep Keukenplanner <span className="footer-dot">•</span> versie 0.1</span>
-          <label className="import-label">Back-up terugzetten<input type="file" accept="application/json,.json" onChange={importBackup} /></label>
           <span>Wijzigingen worden lokaal in deze browser bewaard.</span>
         </footer>
       </main>
@@ -314,39 +334,34 @@ function OperationsBar({
 }
 
 function Dashboard({
-  data, totalPeriodPortions, totalSoupDays, shoppingCount, frostDates, weatherState, onOpenDay, onOpenPlanning,
+  data, frostDates, weatherState, onOpenDay, onOpenPlanning, onOpenShopping, onOpenPrep,
 }: {
   data: AppState;
-  totalPeriodPortions: number;
-  totalSoupDays: number;
-  shoppingCount: number;
   frostDates: readonly string[];
   weatherState: WeatherClientState;
   onOpenDay: (date: string) => void;
   onOpenPlanning: () => void;
+  onOpenShopping: () => void;
+  onOpenPrep: () => void;
 }) {
-  const firstCounts = peopleForDay(data.days[0], data.settings, frostDates);
   const nextOrder = getNextSligroOrder();
+  const firstDate = data.days[0]?.date;
+  const lastDate = data.days[data.days.length - 1]?.date;
+  const periodCopy = firstDate && lastDate
+    ? `De huidige planning loopt van ${formatDate(firstDate, { day: "numeric", month: "long" })} tot en met ${formatDate(lastDate, { day: "numeric", month: "long", year: "numeric" })}. De menu's en voorbereidingen blijven bewerkbaar.`
+    : "De keukenplanning is klaar om gevuld te worden.";
   return (
     <div className="page-stack">
-      <section className="welcome-card">
+      <section className="welcome-card welcome-card-compact">
         <div>
-          <span className="pill pill-light">WERKPLANNING · 11 DAGEN</span>
-          <h2>De kerst- en nieuwjaarsplanning</h2>
-          <p>Van vrijdag 25 december tot en met maandag 4 januari. De menu's zijn startvoorstellen en blijven bewerkbaar totdat je ze bevestigt.</p>
+          <span className="pill pill-light">ACTIEVE KEUKENPLANNING</span>
+          <h2>Goed eten. Goed geregeld.</h2>
+          <p>{periodCopy}</p>
           <button className="button button-light" onClick={onOpenPlanning}>Open dagplanning <span>→</span></button>
         </div>
-        <div className="welcome-stamp" aria-hidden="true"><span>11</span><small>dagen</small><i>✳</i></div>
       </section>
 
       <WeatherWidget weatherState={weatherState} />
-
-      <section className="metric-grid">
-        <Metric label="Porties in hele periode" value={totalPeriodPortions.toLocaleString("nl-NL")} detail="inclusief zaterdagen zonder aparte groep" />
-        <Metric label="Porties eerste dag" value={String(firstCounts.total)} detail={firstCounts.regular + " regulier + " + firstCounts.separate + " apart"} />
-        <Metric label="Maaltijdsoepdagen" value={String(totalSoupDays)} detail="27 december: Harira · 3 januari: soepidee" />
-        <Metric label="Ingrediënten ingevoerd" value={String(shoppingCount)} detail="voor automatische bestellijst" />
-      </section>
 
       <div className="dashboard-grid">
         <section className="panel">
@@ -363,18 +378,17 @@ function Dashboard({
         </section>
 
         <section className="panel">
-          <div className="section-heading"><div><p className="eyebrow">VASTE UITGANGSPUNTEN</p><h3>Portie en bezetting</h3></div></div>
-          <div className="rule-row"><span>Standaard portie</span><strong>500 g p.p.</strong></div>
-          <div className="rule-row"><span>Vlees / groente / zetmeel</span><strong>100 / 200 / 200 g</strong></div>
-          <div className="rule-row"><span>Rijstnorm</span><strong>2 kg / 30 porties</strong></div>
-          <div className="rule-row"><span>Basisbezetting</span><strong>{data.settings.standardPeople + data.settings.separatePeople} porties</strong></div>
-          <div className="rule-row"><span>Bij voorspelde vorst</span><strong>{data.settings.frostStandardPeople + data.settings.frostSeparatePeople} porties</strong></div>
-          <p className="microcopy">De vorstverdeling wordt automatisch toegepast op dagen waarop de verwachting een minimum van 0°C of lager aangeeft.</p>
+          <div className="section-heading"><div><p className="eyebrow">SNEL NAAR</p><h3>Dagelijks werk</h3></div></div>
+          <div className="dashboard-quick-links">
+            <button type="button" onClick={onOpenPlanning}><span aria-hidden="true">▦</span><strong>Dagplanning</strong><small>Menu's en ingrediënten</small></button>
+            <button type="button" onClick={onOpenShopping}><span aria-hidden="true">☷</span><strong>Bestellijst</strong><small>Ingrediënten en inkoop</small></button>
+            <button type="button" onClick={onOpenPrep}><span aria-hidden="true">✓</span><strong>Mise-en-place</strong><small>Voorbereiding en taken</small></button>
+          </div>
         </section>
       </div>
 
       <section className="panel">
-        <div className="section-heading"><div><p className="eyebrow">EERSTVOLGENDE DAGEN</p><h3>Menu-overzicht</h3></div><button className="text-button" onClick={onOpenPlanning}>Alle 11 dagen bekijken →</button></div>
+        <div className="section-heading"><div><p className="eyebrow">EERSTVOLGENDE DAGEN</p><h3>Menu-overzicht</h3></div><button className="text-button" onClick={onOpenPlanning}>Alle dagen bekijken →</button></div>
         <div className="upcoming-list">
           {data.days.slice(0, 4).map((day) => {
             const counts = peopleForDay(day, data.settings, frostDates);
@@ -393,8 +407,45 @@ function Dashboard({
   );
 }
 
-function Metric({ label, value, detail }: { label: string; value: string; detail: string }) {
-  return <article className="metric-card"><span>{label}</span><strong>{value}</strong><small>{detail}</small></article>;
+function CapacityOverview({ settings }: { settings: AppState["settings"] }) {
+  const standardTotal = settings.standardPeople + settings.separatePeople;
+  const frostTotal = settings.frostStandardPeople + settings.frostSeparatePeople;
+  const portionTotal = settings.portions.meatGrams + settings.portions.vegetableGrams + settings.portions.starchGrams;
+  return (
+    <div className="page-stack">
+      <PageTitle eyebrow="TOOLS · KEUKENAFSPRAKEN" title="Bezetting & capaciteit" copy="De vaste uitgangspunten en aantallen zijn hier terug te vinden wanneer je ze nodig hebt." />
+      <section className="panel">
+        <div className="section-heading"><div><p className="eyebrow">PORTIES & BEZETTING</p><h3>Vaste uitgangspunten</h3></div></div>
+        <div className="rule-row"><span>Standaard portie</span><strong>{portionTotal} g p.p.</strong></div>
+        <div className="rule-row"><span>Vlees / groente / zetmeel</span><strong>{settings.portions.meatGrams} / {settings.portions.vegetableGrams} / {settings.portions.starchGrams} g</strong></div>
+        <div className="rule-row"><span>Rijstnorm</span><strong>{kgLabel(settings.riceBatchGrams)} / {settings.riceBatchServings} porties</strong></div>
+        <div className="rule-row"><span>Basisbezetting</span><strong>{standardTotal} personen ({settings.standardPeople} regulier + {settings.separatePeople} apart)</strong></div>
+        <div className="rule-row"><span>Bij voorspelde vorst</span><strong>{frostTotal} personen ({settings.frostStandardPeople} regulier + {settings.frostSeparatePeople} apart)</strong></div>
+        <p className="microcopy">Bij voorspelde minimumtemperatuur van 0°C of lager past de planner automatisch de koude-dagbezetting toe. Op zaterdag blijft de aparte groep op nul.</p>
+      </section>
+    </div>
+  );
+}
+
+function BackupTools({
+  onExport, onImport,
+}: {
+  onExport: () => void;
+  onImport: (event: ChangeEvent<HTMLInputElement>) => void;
+}) {
+  return (
+    <div className="page-stack">
+      <PageTitle eyebrow="TOOLS · GEGEVENSBEHEER" title="Back-up" copy="Download een reservekopie of zet een eerder opgeslagen keukenplanning terug." />
+      <section className="panel">
+        <div className="section-heading"><div><p className="eyebrow">LOKALE GEGEVENS</p><h3>Back-up beheren</h3></div></div>
+        <p className="panel-copy">De planning wordt op dit moment in deze browser bewaard. Maak regelmatig een back-up voordat je op een ander apparaat verdergaat.</p>
+        <div className="backup-actions">
+          <button className="button button-primary" onClick={onExport}>Download back-up (.json)</button>
+          <label className="button button-quiet backup-import-button">Back-up terugzetten<input type="file" accept="application/json,.json" onChange={onImport} /></label>
+        </div>
+      </section>
+    </div>
+  );
 }
 
 type IngredientDraft = { name: string; category: string; gramsPerPerson: number; scope: IngredientScope };
@@ -446,7 +497,7 @@ function Planning({
       <FrostPrepAlert warning={frostPrepWarning} frostPortions={settings.frostStandardPeople + settings.frostSeparatePeople} />
       <div className="planning-layout">
         <section className="day-list panel">
-          <div className="section-heading"><h3>De 11 kookdagen</h3><span className="count-badge">{days.length}</span></div>
+          <div className="section-heading"><h3>Kookdagen</h3><span className="count-badge">{days.length}</span></div>
           <div className="filter-row">
             {(["all", "daghap", "maaltijdsoep"] as const).map((value) => (
               <button key={value} className={filter === value ? "filter-chip active" : "filter-chip"} onClick={() => setFilter(value)}>
@@ -616,7 +667,7 @@ function Calculator({
           <div className="rule-row"><span>Basisbezetting</span><strong>{dayTotal}</strong></div>
           <div className="rule-row"><span>Koude-dagbezetting</span><strong>{frostTotal}</strong></div>
           <div className="rule-row"><span>Automatisch opgeschaalde dagen</span><strong>{coldDays.length}</strong></div>
-          <p className="microcopy">De periodeberekening telt de 11 dagen op en zet de aparte groep op zaterdag automatisch op nul.</p>
+          <p className="microcopy">De periodeberekening telt alle dagen in de actieve planning op en zet de aparte groep op zaterdag automatisch op nul.</p>
         </section>
       </div>
     </div>
