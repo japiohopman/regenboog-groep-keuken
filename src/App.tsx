@@ -42,6 +42,32 @@ const tabs: { id: Tab; label: string; icon: string }[] = [
   { id: "tools", label: "Tools", icon: "⚙" },
 ];
 
+function downloadCsvFile(filename: string, rows: Array<Array<string | number>>) {
+  const csv = rows.map((row) =>
+    row.map((cell) => '"' + String(cell).replace(/"/g, '""') + '"').join(";")
+  ).join("\r\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function printPage(scope: "planner" | "prep") {
+  const className = "printing-" + scope;
+  document.body.classList.add(className);
+  const cleanup = () => {
+    document.body.classList.remove(className);
+    window.removeEventListener("afterprint", cleanup);
+  };
+  window.addEventListener("afterprint", cleanup, { once: true });
+  window.print();
+}
+
 function loadState(): AppState {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -570,6 +596,63 @@ function Planning({
   }
 
   const [calendarView, setCalendarView] = useState<PlannerView>("day");
+  const exportDays = calendarView === "day"
+    ? (selectedDay ? [selectedDay] : [])
+    : calendarView === "week"
+      ? days.filter((day) => weekDates.includes(day.date))
+      : days.filter((day) => {
+        const plannedDate = new Date(day.date + "T12:00:00");
+        return plannedDate.getMonth() === monthNumber && plannedDate.getFullYear() === monthYear;
+      });
+  const plannerPeriodLabel = calendarView === "day"
+    ? formatDate(calendarDate, { weekday: "long", day: "numeric", month: "long", year: "numeric" })
+    : calendarView === "week"
+      ? `Week ${formatDate(weekDates[0], { day: "numeric", month: "short" })} t/m ${formatDate(weekDates[6], { day: "numeric", month: "long", year: "numeric" })}`
+      : new Date(calendarDate + "T12:00:00").toLocaleDateString("nl-NL", { month: "long", year: "numeric" });
+
+  function exportPlannerCsv() {
+    if (exportDays.length === 0) return;
+    const rows: Array<Array<string | number>> = [[
+      "Datum", "Weekdag", "Maaltijdtype", "Reguliere maaltijd", "Aparte maaltijd", "Toetje",
+      "Status", "Porties totaal", "Rijst", "Rijst voor", "Ingrediënt", "Categorie",
+      "Gram per persoon", "Groep", "Benodigd kg", "Keukennotities",
+    ]];
+    exportDays.forEach((day) => {
+      const dayCounts = peopleForDay(day, settings, frostDates);
+      const ingredients = day.ingredients.length > 0 ? day.ingredients : [null];
+      ingredients.forEach((ingredient) => {
+        const amount = ingredient ? ingredientQuantityGrams(ingredient, dayCounts) : 0;
+        rows.push([
+          day.date,
+          day.weekday,
+          day.mealType === "maaltijdsoep" ? "Maaltijdsoep" : "Daghap",
+          day.menu,
+          day.separateMenu,
+          day.dessert,
+          day.status === "bevestigd" ? "Bevestigd" : "Voorstel",
+          dayCounts.total,
+          day.usesRice ? "Ja" : "Nee",
+          day.usesRice
+            ? day.riceScope === "regular" ? "Regulier" : day.riceScope === "separate" ? "Apart" : "Iedereen"
+            : "",
+          ingredient?.name ?? "",
+          ingredient?.category ?? "",
+          ingredient?.gramsPerPerson ?? "",
+          ingredient
+            ? ingredient.scope === "regular" ? "Regulier" : ingredient.scope === "separate" ? "Apart" : "Iedereen"
+            : "",
+          ingredient ? (amount / 1000).toLocaleString("nl-NL", { maximumFractionDigits: 3 }) : "",
+          day.note,
+        ]);
+      });
+    });
+    const suffix = calendarView === "month"
+      ? calendarDate.slice(0, 7)
+      : calendarView === "week"
+        ? `${weekDates[0]}-t-m-${weekDates[6]}`
+        : calendarDate;
+    downloadCsvFile(`keukenplanner-${calendarView}-${suffix}.csv`, rows);
+  }
 
   function moveCalendar(direction: -1 | 1) {
     const next = new Date(calendarDate + "T12:00:00");
@@ -606,6 +689,12 @@ function Planning({
           <button type="button" className="planner-today" onClick={goToToday}>Vandaag</button>
           <strong className="planner-date-heading"><PlannerDateLabel date={calendarDate} view={calendarView} /></strong>
           <button type="button" className="planner-arrow" aria-label="Volgende periode" onClick={() => moveCalendar(1)}>›</button>
+        </div>
+        <div className="planner-output-actions no-print">
+          <button type="button" className="button button-quiet" disabled={exportDays.length === 0}
+            onClick={() => printPage("planner")}>Print {calendarView === "day" ? "dag" : calendarView === "week" ? "week" : "maand"}</button>
+          <button type="button" className="button button-quiet" disabled={exportDays.length === 0}
+            onClick={exportPlannerCsv}>CSV export</button>
         </div>
       </div>
 
@@ -767,6 +856,49 @@ function Planning({
           )}
         </section>
       </div>
+
+      <article className="print-document planner-print-document" aria-hidden="true">
+        <h1>Keukenplanner</h1>
+        <p className="print-document-subtitle">{plannerPeriodLabel}</p>
+        {exportDays.length === 0 ? (
+          <p>Geen maaltijden gepland voor deze selectie.</p>
+        ) : exportDays.map((day) => {
+          const dayCounts = peopleForDay(day, settings, frostDates);
+          return (
+            <section className="print-day-section" key={day.date}>
+              <header className="print-day-heading">
+                <h2>{formatDate(day.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</h2>
+                <span>{dayCounts.total} porties · {day.status === "bevestigd" ? "Bevestigd" : "Voorstel"}</span>
+              </header>
+              <p><strong>Maaltijd:</strong> {day.menu}</p>
+              {day.separateMenu && <p><strong>Aparte maaltijd:</strong> {day.separateMenu}</p>}
+              {day.dessert && <p><strong>Toetje:</strong> {day.dessert}</p>}
+              {day.usesRice && <p><strong>Rijst:</strong> Ja · {day.riceScope === "regular" ? "reguliere groep" : day.riceScope === "separate" ? "aparte groep" : "iedereen"}</p>}
+              {day.note && <p><strong>Keukennotities:</strong> {day.note}</p>}
+              <h3>Ingrediënten</h3>
+              <table className="print-data-table">
+                <thead><tr><th>Ingrediënt</th><th>Categorie</th><th>Gram p.p.</th><th>Groep</th><th>Benodigd</th></tr></thead>
+                <tbody>
+                  {day.ingredients.length === 0 ? (
+                    <tr><td colSpan={5}>Nog geen ingrediënten toegevoegd.</td></tr>
+                  ) : day.ingredients.map((ingredient) => {
+                    const amount = ingredientQuantityGrams(ingredient, dayCounts);
+                    return (
+                      <tr key={ingredient.id}>
+                        <td>{ingredient.name}</td>
+                        <td>{ingredient.category}</td>
+                        <td>{ingredient.gramsPerPerson} g</td>
+                        <td>{ingredient.scope === "regular" ? "Regulier" : ingredient.scope === "separate" ? "Apart" : "Iedereen"}</td>
+                        <td>{kgLabel(amount)}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </section>
+          );
+        })}
+      </article>
     </div>
   );
 }
@@ -969,6 +1101,19 @@ function PrepBoard({
   onAddTask: (event: FormEvent<HTMLFormElement>) => void;
 }) {
   const completed = day.prepTasks.filter((task) => task.done).length;
+
+  function exportPrepCsv() {
+    const rows: Array<Array<string | number>> = [
+      ["Datum", "Weekdag", "Menu", "Taak", "Gereed"],
+      ...(day.prepTasks.length > 0
+        ? day.prepTasks.map((task) => [
+          day.date, day.weekday, day.menu, task.text, task.done ? "Ja" : "Nee",
+        ])
+        : [[day.date, day.weekday, day.menu, "Nog geen taken toegevoegd", ""]]),
+    ];
+    downloadCsvFile(`mise-en-place-${day.date}.csv`, rows);
+  }
+
   return (
     <div className="page-stack">
       <PageTitle eyebrow="DAGELIJKSE KEUKENROUTINE" title="Mise-en-place" copy="Een afvinkbare werklijst per kookdag. Gebruik deze op de telefoon of print de lijst voor in de keuken." />
@@ -983,7 +1128,14 @@ function PrepBoard({
           <strong className="progress-label">{completed} van {day.prepTasks.length} taken gereed</strong>
         </section>
         <section className="panel">
-          <div className="section-heading"><div><p className="eyebrow">WERKLIJST</p><h3>Voorbereiding & uitgifte</h3></div><span className="pill pill-neutral">{Math.round(day.prepTasks.length ? completed / day.prepTasks.length * 100 : 0)}%</span></div>
+          <div className="section-heading prep-board-heading">
+            <div><p className="eyebrow">WERKLIJST</p><h3>Voorbereiding & uitgifte</h3></div>
+            <div className="prep-output-actions no-print">
+              <button type="button" className="button button-quiet" onClick={() => printPage("prep")}>Print daglijst</button>
+              <button type="button" className="button button-quiet" onClick={exportPrepCsv}>CSV export</button>
+            </div>
+            <span className="pill pill-neutral">{Math.round(day.prepTasks.length ? completed / day.prepTasks.length * 100 : 0)}%</span>
+          </div>
           <div className="task-list">
             {day.prepTasks.map((task) => (
               <label className={task.done ? "task-row done" : "task-row"} key={task.id}>
@@ -1002,6 +1154,27 @@ function PrepBoard({
           </form>
         </section>
       </div>
+
+      <article className="print-document prep-print-document" aria-hidden="true">
+        <h1>Mise-en-place</h1>
+        <p className="print-document-subtitle">{formatDate(day.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p>
+        <h2>{day.menu}</h2>
+        <p>{completed} van {day.prepTasks.length} taken gereed</p>
+        {day.note && <p><strong>Keukennotities:</strong> {day.note}</p>}
+        {day.prepTasks.length === 0 ? (
+          <p>Er zijn nog geen voorbereidingstaken toegevoegd voor deze dag.</p>
+        ) : (
+          <ul className="print-task-list">
+            {day.prepTasks.map((task) => (
+              <li key={task.id}>
+                <span className="print-task-check" aria-hidden="true">{task.done ? "☑" : "☐"}</span>
+                <span>{task.text}</span>
+                <small>{task.done ? "Gereed" : "Open"}</small>
+              </li>
+            ))}
+          </ul>
+        )}
+      </article>
     </div>
   );
 }
