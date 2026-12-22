@@ -18,11 +18,13 @@ export function isSaturday(day: DailyPlan): boolean {
   return day.weekday.toLowerCase() === "zaterdag";
 }
 
-export function peopleForDay(day: DailyPlan, settings: AppSettings): PeopleCount {
-  const regular = settings.scenario === "frost" ? settings.frostStandardPeople : settings.standardPeople;
+export function peopleForDay(day: DailyPlan, settings: AppSettings, frostDates: readonly string[] = []): PeopleCount {
+  // Vorst wordt per voorspelde kookdag toegepast; de oude globale keuzeknop is niet meer leidend.
+  const frostExpected = frostDates.includes(day.date);
+  const regular = frostExpected ? settings.frostStandardPeople : settings.standardPeople;
   const separate = isSaturday(day)
     ? 0
-    : settings.scenario === "frost" ? settings.frostSeparatePeople : settings.separatePeople;
+    : frostExpected ? settings.frostSeparatePeople : settings.separatePeople;
   return { regular, separate, total: regular + separate };
 }
 
@@ -36,10 +38,10 @@ export function ingredientQuantityGrams(ingredient: Ingredient, people: PeopleCo
   return ingredient.gramsPerPerson * portionsForScope(ingredient.scope, people);
 }
 
-export function shoppingTotals(days: DailyPlan[], settings: AppSettings): ShoppingTotal[] {
+export function shoppingTotals(days: DailyPlan[], settings: AppSettings, frostDates: readonly string[] = []): ShoppingTotal[] {
   const totals = new Map<string, ShoppingTotal>();
   for (const day of days) {
-    const people = peopleForDay(day, settings);
+    const people = peopleForDay(day, settings, frostDates);
     for (const ingredient of day.ingredients) {
       const servings = portionsForScope(ingredient.scope, people);
       if (servings <= 0) continue;
@@ -61,8 +63,8 @@ export function shoppingTotals(days: DailyPlan[], settings: AppSettings): Shoppi
   );
 }
 
-export function periodPortions(days: DailyPlan[], settings: AppSettings): number {
-  return days.reduce((sum, day) => sum + peopleForDay(day, settings).total, 0);
+export function periodPortions(days: DailyPlan[], settings: AppSettings, frostDates: readonly string[] = []): number {
+  return days.reduce((sum, day) => sum + peopleForDay(day, settings, frostDates).total, 0);
 }
 
 export function riceNeededGrams(servings: number, batchGrams: number, batchServings: number): number {
