@@ -384,12 +384,12 @@ function App() {
         ? { ...sourcePeriod.settings, portions: { ...sourcePeriod.settings.portions } }
         : { ...settings, portions: { ...settings.portions } },
     };
-    const sourceByWeekday = new Map<string, DailyPlan>();
+    const sourceByWeekday = new Map<string, DailyPlan[]>();
     sourceDays.filter((day) => day.menu !== "Nog in te vullen").forEach((day) => {
-      if (!sourceByWeekday.has(day.weekday.toLocaleLowerCase("nl-NL"))) {
-        sourceByWeekday.set(day.weekday.toLocaleLowerCase("nl-NL"), day);
-      }
+      const weekday = day.weekday.toLocaleLowerCase("nl-NL");
+      sourceByWeekday.set(weekday, [...(sourceByWeekday.get(weekday) ?? []), day]);
     });
+    const templateUseCounts = new Map<string, number>();
     const newDays: DailyPlan[] = [];
     const cursor = new Date(input.startDate + "T12:00:00");
     const end = new Date(input.endDate + "T12:00:00");
@@ -397,7 +397,12 @@ function App() {
       const date = dateKey(cursor);
       const blank = blankDay(date, id);
       const weekday = blank.weekday.toLocaleLowerCase("nl-NL");
-      const template = sourceByWeekday.get(weekday);
+      const weekdayTemplates = sourceByWeekday.get(weekday) ?? [];
+      const useIndex = templateUseCounts.get(weekday) ?? 0;
+      const template = weekdayTemplates.length > 0
+        ? weekdayTemplates[useIndex % weekdayTemplates.length]
+        : undefined;
+      templateUseCounts.set(weekday, useIndex + 1);
       const copied: DailyPlan = template ? {
         ...blank,
         ...(input.copyMenus ? {
@@ -471,7 +476,14 @@ function App() {
           delete parsed.data.settings.scenario;
           const restoredState = normalizeAppState(parsed.data);
           setData(restoredState);
-          const restoredDate = restoredState.days.find((day) => day.periodId === restoredState.activePeriodId)?.date ?? dateKey(new Date());
+          const today = dateKey(new Date());
+          const restoredPeriodDays = restoredState.days
+            .filter((day) => day.periodId === restoredState.activePeriodId)
+            .sort((a, b) => a.date.localeCompare(b.date));
+          const restoredDate = restoredPeriodDays.find((day) => day.date >= today && day.menu !== "Nog in te vullen")?.date
+            ?? restoredPeriodDays.find((day) => day.date >= today)?.date
+            ?? restoredPeriodDays[0]?.date
+            ?? today;
           setSelectedDate(restoredDate);
           setPlannerDate(restoredDate);
           window.alert("Back-up geladen.");
