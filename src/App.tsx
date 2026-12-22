@@ -135,7 +135,7 @@ function App() {
   }
 
   function exportBackup() {
-    const payload = JSON.stringify({ exportedAt: new Date().toISOString(), app: "Regenbooggroep Keukenplanner", data }, null, 2);
+    const payload = JSON.stringify({ exportedAt: new Date().toISOString(), app: "De Regenboog Groep · Keukenplanner", data }, null, 2);
     const blob = new Blob([payload], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -177,7 +177,7 @@ function App() {
       <header className="topbar">
         <a className="brand" href="#top" onClick={() => setTab("dashboard")}>
           <img className="brand-logo" src={`${import.meta.env.BASE_URL}drg-mark.svg`} alt="De Regenboog Groep" />
-          <span><strong>Regenbooggroep</strong><small>Keukenplanner</small></span>
+          <span><strong>De Regenboog Groep</strong><small>Keukenplanner</small></span>
         </a>
         <div className="topbar-actions">
           <span className="period-label">25 dec 2026 — 4 jan 2027</span>
