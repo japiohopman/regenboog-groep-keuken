@@ -33,6 +33,15 @@ function loadState(): AppState {
         if (parsed.settings.standardPeople === 75 && parsed.settings.separatePeople === 28) {
           parsed.settings.standardPeople = 82;
         }
+        // Voeg nieuwe standaardtaken toe aan bestaande lokale planningen zonder
+        // afgevinkte taken of eigen notities van de gebruiker te overschrijven.
+        parsed.days = parsed.days.map((day) => {
+          const defaults = initialDays.find((item) => item.date === day.date);
+          if (!defaults) return day;
+          const existingIds = new Set((day.prepTasks ?? []).map((task) => task.id));
+          const missingTasks = defaults.prepTasks.filter((task) => !existingIds.has(task.id));
+          return { ...day, prepTasks: [...missingTasks, ...(day.prepTasks ?? [])] };
+        });
         return parsed;
       }
     }
