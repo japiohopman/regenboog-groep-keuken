@@ -3,7 +3,12 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
-  "scripts": { "dev": "vite", "build": "tsc --noEmit && vite build", "preview": "vite preview" },
+  "scripts": {
+    "dev": "npm run weather:fetch && vite",
+    "build": "npm run weather:fetch && tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "weather:fetch": "node --env-file-if-exists=.env.local scripts/fetch-weather.mjs"
+  },
   "dependencies": {
     "@vitejs/plugin-react": "^5.0.0",
     "vite": "^7.0.0",
@@ -11,5 +16,8 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },
-  "devDependencies": { "@types/react": "^19.0.0", "@types/react-dom": "^19.0.0" }
+  "devDependencies": {
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0"
+  }
 }
