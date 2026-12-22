@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" fill="none">
+  <title>Agenda-icoon — voorbeeld 512 × 512</title>
+  <desc>Minimalistisch agenda-icoon met afgeronde lijnen in donkerblauw en groen.</desc>
+
+  <!-- Agenda-omslag -->
+  <rect x="72" y="112" width="368" height="328" rx="34"
+        stroke="#104A80" stroke-width="22" stroke-linejoin="round"/>
+
+  <!-- Bovenrand en bindringen -->
+  <path d="M72 194H440" stroke="#104A80" stroke-width="22" stroke-linecap="round"/>
+  <path d="M164 72V146M348 72V146" stroke="#104A80" stroke-width="22" stroke-linecap="round"/>
+
+  <!-- Agenda-inhoud -->
+  <path d="M128 252H216M128 320H216M128 388H216"
+        stroke="#104A80" stroke-width="18" stroke-linecap="round"/>
+  <circle cx="286" cy="252" r="13" fill="#208B68"/>
+  <circle cx="346" cy="252" r="13" fill="#208B68"/>
+  <circle cx="286" cy="320" r="13" fill="#208B68"/>
+  <circle cx="346" cy="320" r="13" fill="#208B68"/>
+  <path d="M272 388H366" stroke="#208B68" stroke-width="18" stroke-linecap="round"/>
+</svg>
