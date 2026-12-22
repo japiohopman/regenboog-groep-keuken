@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg"
+     xmlns:xlink="http://www.w3.org/1999/xlink"
+     viewBox="0 0 1024 1024"
+     role="img"
+     aria-labelledby="title">
+  <title id="title">De Regenboog Groep</title>
+  <rect width="1024" height="1024" fill="#ffffff"/>
+  <svg x="80" y="310" width="864" height="431"
+       viewBox="0 0 1224 610" preserveAspectRatio="xMidYMid meet">
+    <image href="./assets/brand/drg-logo.jpg"
+           xlink:href="./assets/brand/drg-logo.jpg"
+           x="0" y="0" width="1224" height="1080"
+           preserveAspectRatio="none"/>
+  </svg>
+</svg>

@@ -33,10 +33,10 @@ jobs:
       - name: Verify Weerlive configuration
         run: |
           if [ -z "$VITE_WEERLIVE_API_KEY" ]; then
-            echo "::error::WEERLIVE_API_KEY is missing. Add it as a repository Actions secret or as a github-pages environment secret."
-            exit 1
+            echo "::warning::WEERLIVE_API_KEY is missing. The planner will still be deployed, but the weather widget will remain unconfigured."
+          else
+            echo "Weerlive API key is configured."
           fi
-          echo "Weerlive API key is configured."
         env:
           VITE_WEERLIVE_API_KEY: ${{ secrets.WEERLIVE_API_KEY }}
       - name: Build app
