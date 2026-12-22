@@ -10,13 +10,22 @@ interface DailyForecast {
   dag: string; image?: string; min_temp?: NumericValue; max_temp?: NumericValue;
   windbft?: NumericValue; neersl_perc_dag?: NumericValue;
 }
-interface WeatherResponse { liveweer?: LiveWeather[]; wk_verw?: DailyForecast[]; }
+interface WeatherQuota { max_verz?: NumericValue; rest_verz?: NumericValue; }
+interface WeatherResponse {
+  liveweer?: LiveWeather[];
+  wk_verw?: DailyForecast[];
+  api?: WeatherQuota[];
+}
 interface WeatherCache { savedAt: number; data: WeatherResponse; }
-type WeatherStatus = "loading" | "ready" | "error" | "missing-key";
+type WeatherStatus = "loading" | "ready" | "error" | "missing-key" | "cooldown";
 
 const API_ENDPOINT = "https://weerlive.nl/api/weerlive_api_v2.php";
+// Een succesvolle respons blijft een uur bruikbaar. Ook mislukte pogingen krijgen
+// een uur cooldown, zodat een kapotte sleutel of netwerkfout geen retry-lus vormt.
 const CACHE_DURATION = 60 * 60 * 1000;
-const MIN_REQUEST_GAP = 5 * 60 * 1000;
+const MIN_REQUEST_GAP = CACHE_DURATION;
+const inFlightRequests = new Map<string, Promise<WeatherResponse>>();
+const lastAttemptByKey = new Map<string, number>();
 
 function iconFor(code?: string): string {
   const icons: Record<string, string> = {
@@ -41,8 +50,24 @@ function readCache(key: string): WeatherCache | null {
     const raw = localStorage.getItem(key);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as WeatherCache;
-    return parsed?.data?.liveweer?.length ? parsed : null;
+    if (!parsed?.data?.liveweer?.length || !Number.isFinite(parsed.savedAt)) return null;
+    return parsed;
   } catch { return null; }
+}
+function storeCache(key: string, data: WeatherResponse): WeatherCache {
+  const cache: WeatherCache = { savedAt: Date.now(), data };
+  try { localStorage.setItem(key, JSON.stringify(cache)); } catch { /* browseropslag is optioneel */ }
+  return cache;
+}
+function requestWeatherOnce(apiKey: string, location: string, cacheKey: string): Promise<WeatherResponse> {
+  const pending = inFlightRequests.get(cacheKey);
+  if (pending) return pending;
+
+  const request = requestWeather(apiKey, location).finally(() => {
+    if (inFlightRequests.get(cacheKey) === request) inFlightRequests.delete(cacheKey);
+  });
+  inFlightRequests.set(cacheKey, request);
+  return request;
 }
 function requestWeather(apiKey: string, location: string): Promise<WeatherResponse> {
   return new Promise((resolve, reject) => {
@@ -93,25 +118,68 @@ export default function WeatherWidget() {
 
   const refresh = useCallback(async (force = false) => {
     if (!apiKey) { setStatus("missing-key"); return; }
-    const cached = readCache(cacheKey);
-    if (!force && cached && Date.now() - cached.savedAt < CACHE_DURATION) {
-      setWeather(cached.data); setSavedAt(cached.savedAt); setStatus("ready"); setError(""); return;
-    }
-    try {
-      const lastRequest = Number(localStorage.getItem(lastRequestKey) ?? 0);
-      if (force && lastRequest && Date.now() - lastRequest < MIN_REQUEST_GAP) {
-        if (cached) { setWeather(cached.data); setSavedAt(cached.savedAt); setStatus("ready"); }
-        return;
-      }
-    } catch { /* browseropslag kan uitgeschakeld zijn */ }
 
-    setStatus("loading"); setError("");
+    const cached = readCache(cacheKey);
+    const now = Date.now();
+
+    // Gebruik de lokale uurcache standaard. Alleen de handmatige knop mag
+    // een verse cache negeren, maar ook dan blijft de uurcooldown gelden.
+    if (!force && cached && now - cached.savedAt < CACHE_DURATION) {
+      setWeather(cached.data);
+      setSavedAt(cached.savedAt);
+      setStatus("ready");
+      setError("");
+      return;
+    }
+
+    // React StrictMode en meerdere componentinstanties delen dezelfde aanvraag.
+    const pending = inFlightRequests.get(cacheKey);
+    if (pending) {
+      setStatus("loading");
+      setError("");
+      try {
+        const result = await pending;
+        const nextCache = storeCache(cacheKey, result);
+        setWeather(result);
+        setSavedAt(nextCache.savedAt);
+        setStatus("ready");
+      } catch (requestError) {
+        setStatus("error");
+        setError(requestError instanceof Error ? requestError.message : "Het weer kon niet worden opgehaald.");
+      }
+      return;
+    }
+
+    // De laatste poging wordt óók na een fout onthouden. Herladen, opnieuw
+    // openen of herhaald klikken veroorzaakt daardoor geen nieuwe API-call.
+    let lastRequest = lastAttemptByKey.get(cacheKey) ?? 0;
     try {
-      try { localStorage.setItem(lastRequestKey, String(Date.now())); } catch { /* optioneel */ }
-      const result = await requestWeather(apiKey, location);
-      const cache: WeatherCache = { savedAt: Date.now(), data: result };
-      setWeather(result); setSavedAt(cache.savedAt); setStatus("ready");
-      try { localStorage.setItem(cacheKey, JSON.stringify(cache)); } catch { /* optioneel */ }
+      lastRequest = Math.max(lastRequest, Number(localStorage.getItem(lastRequestKey) ?? 0));
+    } catch { /* geheugenbeveiliging blijft actief als localStorage uitstaat */ }
+
+    const elapsed = now - lastRequest;
+    if (lastRequest > 0 && elapsed < MIN_REQUEST_GAP) {
+      if (cached) {
+        setWeather(cached.data);
+        setSavedAt(cached.savedAt);
+      }
+      const minutes = Math.max(1, Math.ceil((MIN_REQUEST_GAP - elapsed) / 60000));
+      setStatus("cooldown");
+      setError(`Om onnodige API-aanvragen te voorkomen wordt maximaal één keer per uur ververst. Probeer over circa ${minutes} min opnieuw.`);
+      return;
+    }
+
+    setStatus("loading");
+    setError("");
+    lastAttemptByKey.set(cacheKey, now);
+    try { localStorage.setItem(lastRequestKey, String(now)); } catch { /* optioneel */ }
+
+    try {
+      const result = await requestWeatherOnce(apiKey, location, cacheKey);
+      const nextCache = storeCache(cacheKey, result);
+      setWeather(result);
+      setSavedAt(nextCache.savedAt);
+      setStatus("ready");
     } catch (requestError) {
       setStatus("error");
       setError(requestError instanceof Error ? requestError.message : "Het weer kon niet worden opgehaald.");
@@ -136,7 +204,7 @@ export default function WeatherWidget() {
           <span className="weather-updated">
             {savedAt ? `Bijgewerkt ${new Date(savedAt).toLocaleTimeString("nl-NL", { hour: "2-digit", minute: "2-digit" })}` : "KNMI-weerbericht"}
           </span>
-          <button className="weather-refresh" type="button" onClick={() => void refresh(true)} disabled={status === "loading" || status === "missing-key"}>
+          <button className="weather-refresh" type="button" onClick={() => void refresh(true)} disabled={status === "loading" || status === "missing-key" || status === "cooldown"}>
             ↻ <span>Vernieuwen</span>
           </button>
         </div>
@@ -145,7 +213,7 @@ export default function WeatherWidget() {
       {status === "missing-key" && (
         <div className="weather-message">
           <strong>Weer-API nog niet gekoppeld</strong>
-          <p>Kopieer .env.example naar .env.local en vul je Weerlive-sleutel in. Voor de gepubliceerde planner moet de Actions-secret WEERLIVE_API_KEY worden ingesteld.</p>
+          <p>Voor lokaal gebruik staat de sleutel in .env.local. Voor GitHub Pages moet dezelfde sleutel als Actions-secret VITE_WEERLIVE_API_KEY of WEERLIVE_API_KEY zijn ingesteld. De huidige publicatie heeft geen sleutel ontvangen.</p>
         </div>
       )}
       {status === "error" && (
@@ -154,7 +222,13 @@ export default function WeatherWidget() {
           <p>{error}{live ? " De laatst opgehaalde gegevens blijven hieronder zichtbaar." : ""}</p>
         </div>
       )}
-      {!live && status === "loading" && <div className="weather-loading" role="status">Weer in Amsterdam ophalen…</div>}
+      {status === "cooldown" && (
+        <div className="weather-message">
+          <strong>{live ? "We tonen de laatst bekende meting" : "Even geen nieuw weerverzoek"}</strong>
+          <p>{error}{live ? " De gegevens worden vanzelf bijgewerkt zodra de uurcache verloopt." : ""}</p>
+        </div>
+      )}
+      {!live && status === "loading" && <div className="weather-loading" role="status">Weer in {location} ophalen…</div>}
 
       {live && (
         <>
@@ -203,6 +277,9 @@ export default function WeatherWidget() {
 
       <div className="weather-credit">
         Weergegevens via <a href="https://weerlive.nl/delen.php" target="_blank" rel="noreferrer">Weerlive.nl</a> · Iconen <a href="https://github.com/basmilius/meteocons" target="_blank" rel="noreferrer">Meteocons</a>
+        {weather?.api?.[0]?.rest_verz !== undefined && weather.api[0].max_verz !== undefined && (
+          <span> · {weather.api[0].rest_verz} van {weather.api[0].max_verz} aanvragen over vandaag</span>
+        )}
       </div>
     </section>
   );
