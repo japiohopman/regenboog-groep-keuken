@@ -38,9 +38,15 @@ export default function ToolWindow({
   const elementRef = useRef<HTMLElement | null>(null);
   const dragRef = useRef<{ pointerId: number; offsetX: number; offsetY: number } | null>(null);
   const [position, setPosition] = useState<Position>(() => {
+    const estimatedWidth = id === "portions"
+      ? (window.innerWidth <= 900 ? 700 : 820)
+      : 420;
     const saved = readPosition(id);
-    if (saved) return clampPosition(saved, 420, 560);
-    return { x: Math.max(8, window.innerWidth - 448), y: 112 };
+    if (saved) return clampPosition(saved, estimatedWidth, 560);
+    return clampPosition({
+      x: window.innerWidth - estimatedWidth - 24,
+      y: 112,
+    }, estimatedWidth, 560);
   });
 
   useEffect(() => {

@@ -390,7 +390,7 @@ function App() {
             id === "calculator" ? "Rekenmachine" : id === "portions" ? "Portiecalculator" : "Bezetting & capaciteit"
           } active={activeWidget === id} onFocus={() => setActiveWidget(id)}
             onClose={() => closeWidget(id)} onMinimize={() => minimizeWidget(id)}>
-            {id === "calculator" && <CalculatorWidget />}
+            {id === "calculator" && <CalculatorWidget active={activeWidget === "calculator"} />}
             {id === "portions" && <PortionCalculator settings={settings} days={data.days} frostDates={frostDates}
               portionTotal={portionTotal} onUpdateSettings={updateSettings} />}
             {id === "capacity" && <CapacityOverview settings={settings} />}

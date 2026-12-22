@@ -16,7 +16,7 @@ function calculate(left: number, right: number, operator: Operator): number | nu
   return null;
 }
 
-export default function CalculatorWidget() {
+export default function CalculatorWidget({ active }: { active: boolean }) {
   const [display, setDisplay] = useState("0");
   const [storedValue, setStoredValue] = useState<number | null>(null);
   const [operator, setOperator] = useState<Operator | null>(null);
@@ -121,6 +121,7 @@ export default function CalculatorWidget() {
   }
 
   useEffect(() => {
+    if (!active) return;
     function handleKeyDown(event: KeyboardEvent) {
       if (/^[0-9]$/.test(event.key)) {
         event.preventDefault();
@@ -153,7 +154,7 @@ export default function CalculatorWidget() {
     }
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  });
+  }, [active, display, storedValue, operator, waitingForOperand]);
 
   const buttons: { label: string; action: () => void; className?: string; span?: number }[] = [
     { label: "AC", action: reset, className: "calculator-key utility" },
