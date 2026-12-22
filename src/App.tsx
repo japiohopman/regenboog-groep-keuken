@@ -77,7 +77,7 @@ function defaultPlanningPeriod(settings: AppState["settings"]): PlanningPeriod {
     startDate: "2026-12-01",
     endDate: "2027-04-01",
     status: "active",
-    settings: { ...settings, portions: { ...settings.portions } },
+    settings: { ...initialSettings, portions: { ...initialSettings.portions } },
   };
 }
 
