@@ -56,17 +56,18 @@ Zie [Architectuur](docs/architecture.md), [Keukenregels en rekenmodel](docs/keuk
 
 ## Weer in de planner
 
-Het dashboard kan actuele KNMI-gegevens en de 5-daagse verwachting voor Amsterdam tonen via [Weerlive.nl](https://weerlive.nl/delen.php). De weersymbolen komen van [Meteocons](https://github.com/basmilius/meteocons) (MIT-licentie).
+Het dashboard toont actuele KNMI-gegevens en de 5-daagse verwachting voor Amsterdam via [Weerlive.nl](https://weerlive.nl/delen.php). De weersymbolen komen van [Meteocons](https://github.com/basmilius/meteocons) (MIT-licentie).
 
 ### API instellen
 
-1. Kopieer .env.example naar .env.local en vul lokaal je Weerlive API-key in.
-2. Voor GitHub Pages: voeg in **Settings → Secrets and variables → Actions** een repository secret toe met de naam WEERLIVE_API_KEY.
-3. Voer daarna opnieuw een push uit of start de Pages-workflow opnieuw.
+1. Kopieer `.env.example` naar `.env.local` en vul lokaal je Weerlive API-key in.
+2. Voeg bij GitHub **Settings → Secrets and variables → Actions** een secret toe met de naam `VITE_WEERLIVE_API_KEY`. De workflow accepteert ook de oudere naam `WEERLIVE_API_KEY`.
+3. De Pages-build haalt het weer op en publiceert een gedeeld `weather.json`-bestand. Lokaal voert `npm run dev` dezelfde fetch uit.
 
-De planner bewaart het weerbericht één uur in de browser en ververst daarna automatisch. Weerlive staat maximaal 300 aanvragen per dag toe.
+De weerupdate wordt centraal maximaal één keer per uur uitgevoerd voor alle bezoekers samen. Extra commits, herladen, meerdere tabbladen of verschillende apparaten maken geen extra Weerlive-aanvragen. De browser leest alleen het gepubliceerde JSON-bestand; de API-key komt niet in de openbare JavaScript-bundel terecht. Mislukte pogingen worden ook een uur gecachet en een eerdere meting blijft bij een tijdelijke storing maximaal zes uur beschikbaar.
 
-**Let op:** Vite neemt alle VITE_-waarden op in de browserbuild. De API-key is dus terug te vinden door bezoekers van de openbare planner, ook wanneer deze als GitHub Actions secret is opgeslagen. Weerlive ondersteunt JavaScript/JSONP-gebruik; gebruik deze sleutel daarom alleen voor deze weerkoppeling. Voor echte afscherming kan later een kleine server-side proxy worden toegevoegd.
+Weerlive staat maximaal 300 aanvragen per dag toe. De centrale cache beperkt het normale gebruik tot ongeveer 24 aanvragen per dag.
+
 ## Bewaren van gegevens
 
 De eerste versie bewaart wijzigingen lokaal in de browser. Gebruik **Export** regelmatig om een JSON-back-up te maken. Browsergegevens worden niet automatisch gedeeld tussen apparaten en worden niet centraal opgeslagen.
