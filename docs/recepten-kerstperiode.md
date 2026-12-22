@@ -8,7 +8,10 @@ Bij vorst op zaterdag wordt de reguliere groep volgens de huidige instelling 222
 
 ## Zondag 27 december — Harira, Turks brood en yoghurt-tahindip
 
-### Harira — basis 82 kommen
+### Harira — basis 82 kommen (bron- en referentieberekening)
+
+De praktische keukenwerkversie voor 110 personen staat direct hieronder. Gebruik de oude berekening van 82 kommen alleen als vergelijking; bestel voor zondag op basis van de werkversie van 110 personen.
+
 
 Basisrecept: [Lentils.org — Moroccan Harira Soup](https://www.lentils.org/foodservice/foodservice-recipes/moroccan-harira-soup/). De bron geeft 10 porties en optioneel rundvlees. Voor deze versie laten we het vlees weg en gebruiken we groentebouillon.
 
@@ -47,6 +50,33 @@ De bron rekent met een portie van ongeveer 425 ml. Voor 82 porties is dat circa 
 4. Roer de tomatenpuree erdoor en laat nog even doorkoken.
 5. Voeg peterselie en koriander op het einde toe. Proef op zout, zuur, pit en dikte.
 6. Houd de soep op serveerdikte. Vul zo nodig aan met water of bouillon.
+
+### Keukenwerkversie voor zondag — 110 personen
+
+**Productiedoel:** 110 kommen × 500 ml = **55 liter afgewerkte Harira**. Een halve liter per persoon is een prima maaltijdsoepportie; het brood en de dip zijn aanvullend. Houd de 55 liter aan als eindopbrengst na het koken en vul op het einde zo nodig met bouillon/water bij.
+
+De onderstaande hoeveelheden zijn de actuele keukeninschatting. Ze zijn een werkversie om te wegen en te proeven, niet allemaal één-op-één bevestigd door het bronrecept.
+
+| Ingrediënt | Werkhoeveelheid | Controle / opmerking |
+|---|---:|---|
+| Kikkererwten, **droog** | 1,5 kg | Een nacht weken en apart volledig gaar koken; daarna aan de soep toevoegen. Als je uitgelekte kikkererwten uit blik gebruikt, reken circa 2,8–3 kg uitlekgewicht. |
+| Rode linzen, droog | 1,5 kg | Mag als stevige soep; de soep wordt dikker dan de oorspronkelijke bronverhouding. |
+| Knoflook | 5 bollen, circa 40 tenen | Prima als duidelijke knoflooksmaak gewenst is. |
+| Tomatenblokjes | 10 liter, 4 blikken | Uitgaande van 4 blikken van 2,5 liter. De hoeveelheid ligt dicht bij de opgeschaalde bronverhouding. |
+| Tomatenpuree (geconcentreerd) | **start met 200–250 g** | 800 g is waarschijnlijk te veel wanneer dit geconcentreerde tomatenpuree is. De bronhoeveelheid opgeschaald naar 110 personen komt uit rond 200 g. Is het passata/gezeefde tomaat, dan geldt deze correctie niet. |
+| Wortel | 3 kg | Royale hoeveelheid; geeft een groenterijke en wat zoetere soep. |
+| Bleekselderij | 3 stuks/bossen | Verpakkingseenheid nog controleren: drie stengels is iets heel anders dan drie hele struiken. |
+| Bladselderij | 3 bossen | Naar smaak en formaat; fijnsnijden en op het einde toevoegen. |
+| Verse koriander | 3 bossen | Op het einde toevoegen. |
+| Ui | circa 1–1,5 kg | Ontbrak in je lijst; hoort wel bij de basis van Harira. |
+| Groentebouillon en water | aanvullen tot 55 liter eindopbrengst | Niet blind vooraf vastzetten: eerst koken, dan de einddikte en het volume controleren. |
+| Olie, zout, peper en specerijen | naar smaak; specerijen in afgemeten stappen toevoegen | Paprika, komijn, gemalen koriander en een kleine hoeveelheid kaneel. Eerst bescheiden doseren en in de grote ketel op smaak brengen. |
+
+**Turks brood:** bij 35 cm doorsnee en vier stukken per brood levert 1 brood vier porties op. 27 broden = 108 stukken, dus twee tekort. **28 broden = 112 stukken** en is het rekenkundige minimum; **29 broden = 116 stukken** geeft een kleine marge.
+
+**Yoghurt-tahindip:** 10 kg yoghurt is 91 g yoghurt per persoon en is ruim. De eerdere receptopschaling komt voor 110 personen uit op ongeveer 6,8 kg; als royale keukenhoeveelheid zou ik **8 kg** aanhouden. Met de door jou genoemde prijs van € 1,90 per kg kost 8 kg **€ 15,20** en 10 kg **€ 19,00**. De tahinhoeveelheid uit de eerdere opschaling is ongeveer 820 ml (circa 0,8–1 kg, afhankelijk van product). Twee potten kunnen dus genoeg zijn als het potten van ongeveer 500 g zijn; controleer het netto gewicht op de verpakking.
+
+**Nog te bevestigen voor de definitieve bestelling:** zijn de kikkererwten droog of uit blik, wat is het gewicht van een tahinpot, zijn de bleekselderijen hele bossen, en is de tomatenpuree geconcentreerd of passata? Noteer bij elk product ook de Sligro-verpakking en prijs per verpakking.
 
 ### Yoghurt-tahindip — basis 82 porties
 
