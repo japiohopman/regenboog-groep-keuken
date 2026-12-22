@@ -260,7 +260,11 @@ function App() {
       ?? initialPeriodDays[0]?.date
       ?? todayKey;
   });
-  const [plannerDate, setPlannerDate] = useState(selectedDate);
+  const [plannerDate, setPlannerDate] = useState(() => {
+    const initialPeriod = data.periods.find((period) => period.id === data.activePeriodId) ?? data.periods[0];
+    const initialDays = data.days.filter((day) => day.periodId === initialPeriod.id);
+    return initialDays.some((day) => day.date === todayKey) ? todayKey : selectedDate;
+  });
   const [newIngredient, setNewIngredient] = useState({
     name: "", category: "Overig", gramsPerPerson: 0, scope: "regular" as IngredientScope,
   });
@@ -276,7 +280,7 @@ function App() {
       ?? activeDays[0]?.date
       ?? todayKey;
     setSelectedDate(nextDate);
-    setPlannerDate(nextDate);
+    setPlannerDate(todayKey >= activePeriod.startDate && todayKey < activePeriod.endDate ? todayKey : nextDate);
   }, [activePeriodId]);
 
   const selectedDay = activeDays.find((day) => day.date === selectedDate) ?? activeDays[0];
@@ -487,7 +491,7 @@ function App() {
             ?? restoredPeriodDays[0]?.date
             ?? today;
           setSelectedDate(restoredDate);
-          setPlannerDate(restoredDate);
+          setPlannerDate(today);
           window.alert("Back-up geladen.");
         } else {
           window.alert("Dit bestand bevat geen geldige keukenplanner-back-up.");
@@ -786,11 +790,14 @@ function Planning({
   const calendarMonth = new Date(calendarDate + "T12:00:00");
   const monthNumber = calendarMonth.getMonth();
   const monthYear = calendarMonth.getFullYear();
+  const dateOutsidePeriod = calendarDate < activePeriod.startDate || calendarDate >= activePeriod.endDate;
+  const periodLastDate = new Date(activePeriod.endDate + "T12:00:00");
+  periodLastDate.setDate(periodLastDate.getDate() - 1);
+  const periodRangeLabel = `${formatDate(activePeriod.startDate, { day: "numeric", month: "long", year: "numeric" })} t/m ${formatDate(dateKey(periodLastDate), { day: "numeric", month: "long", year: "numeric" })}`;
 
   function chooseCalendarDate(date: string) {
-    if (!days.some((day) => day.date === date)) return;
     onCalendarDateChange(date);
-    onSelect(date);
+    if (days.some((day) => day.date === date)) onSelect(date);
   }
 
   const [calendarView, setCalendarView] = useState<PlannerView>("day");
@@ -856,7 +863,10 @@ function Planning({
     const next = new Date(calendarDate + "T12:00:00");
     if (calendarView === "day") next.setDate(next.getDate() + direction);
     if (calendarView === "week") next.setDate(next.getDate() + direction * 7);
-    if (calendarView === "month") next.setMonth(next.getMonth() + direction);
+    if (calendarView === "month") {
+      next.setDate(1);
+      next.setMonth(next.getMonth() + direction);
+    }
     const nextDate = dateKey(next);
     onCalendarDateChange(nextDate);
     if (days.some((day) => day.date === nextDate)) onSelect(nextDate);
@@ -901,7 +911,7 @@ function Planning({
         <section className="day-list panel">
           {calendarView === "day" ? (
             <>
-              <div className="section-heading"><h3>Geplande dagen</h3><span className="count-badge">{days.length}</span></div>
+              <div className="section-heading"><h3>Dagen in deze periode</h3><span className="count-badge">{days.length}</span></div>
               <div className="filter-row">
                 {(["all", "daghap", "maaltijdsoep"] as const).map((value) => (
                   <button key={value} className={filter === value ? "filter-chip active" : "filter-chip"} onClick={() => setFilter(value)}>
@@ -914,10 +924,10 @@ function Planning({
                   const dayCounts = peopleForDay(day, settings, frostDates);
                   const d = new Date(day.date + "T12:00:00");
                   return (
-                    <button key={day.date} className={calendarDate === day.date ? "day-select selected" : "day-select"}
+                    <button key={day.date} type="button" className={calendarDate === day.date ? "day-select selected" : "day-select"}
                       onClick={() => chooseCalendarDate(day.date)}>
                       <span className="day-date"><strong>{d.getDate()}</strong><small>{d.toLocaleDateString("nl-NL", { month: "short" })}</small></span>
-                      <span className="day-select-copy"><strong>{day.menu}</strong><small>{day.weekday} · {day.mealType === "maaltijdsoep" ? "Maaltijdsoep" : "Daghap"}</small></span>
+                      <span className="day-select-copy"><strong>{day.menu}</strong><small>{day.weekday} · {day.mealType === "maaltijdsoep" ? "Maaltijdsoep" : "Daghap"}{day.prepTasks.length > 0 ? ` · ${day.prepTasks.length} voorbereidingstaken` : ""}</small></span>
                       <span className="day-portions">{dayCounts.total}{frostDates.includes(day.date) ? <small className="frost-count-marker"> · vorst</small> : null}</span>
                     </button>
                   );
@@ -933,12 +943,14 @@ function Planning({
                   const day = days.find((item) => item.date === date);
                   const parsed = new Date(date + "T12:00:00");
                   return (
-                    <button key={date} type="button" disabled={!day}
-                      className={`week-calendar-day${day ? " has-plan" : ""}${calendarDate === date ? " selected" : ""}`}
+                    <button key={date} type="button"
+                      aria-label={`${parsed.toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" })}${day ? `: ${day.menu}` : ": buiten de actieve planningsperiode"}`}
+                      className={`week-calendar-day${day ? " has-plan" : " outside-period"}${calendarDate === date ? " selected" : ""}`}
                       onClick={() => chooseCalendarDate(date)}>
                       <span>{parsed.toLocaleDateString("nl-NL", { weekday: "short" })}</span>
                       <strong>{parsed.getDate()}</strong>
-                      <small>{day ? day.menu : "Geen planning"}</small>
+                      <small>{day ? (day.menu === "Nog in te vullen" ? "Nog in te vullen" : day.menu) : "Buiten periode"}</small>
+                      {day && day.prepTasks.length > 0 ? <small className="calendar-day-meta">{day.prepTasks.filter((task) => !task.done).length} open van {day.prepTasks.length} voorbereidingstaken</small> : null}
                       {day && frostDates.includes(date) ? <i aria-label="Vorstverwachting">❄</i> : null}
                     </button>
                   );
@@ -962,11 +974,13 @@ function Planning({
                   const parsed = new Date(date + "T12:00:00");
                   const outsideMonth = parsed.getMonth() !== monthNumber;
                   return (
-                    <button key={date} type="button" disabled={!day}
-                      className={`month-calendar-day${outsideMonth ? " outside-month" : ""}${day ? " has-plan" : ""}${calendarDate === date ? " selected" : ""}`}
+                    <button key={date} type="button"
+                      aria-label={`${parsed.toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" })}${day ? `: ${day.menu}` : ": buiten de actieve planningsperiode"}`}
+                      className={`month-calendar-day${outsideMonth ? " outside-month" : ""}${day ? " has-plan" : " outside-period"}${calendarDate === date ? " selected" : ""}`}
                       onClick={() => chooseCalendarDate(date)}>
                       <span className="month-day-number">{parsed.getDate()}</span>
-                      {day ? <small>{day.menu}</small> : null}
+                      {day ? <small>{day.menu === "Nog in te vullen" ? "Nog in te vullen" : day.menu}</small> : <small>Buiten periode</small>}
+                      {day && day.prepTasks.length > 0 ? <small className="calendar-day-meta">{day.prepTasks.filter((task) => !task.done).length} open / {day.prepTasks.length} taken</small> : null}
                       {day && frostDates.includes(date) ? <i aria-label="Vorstverwachting">❄</i> : null}
                     </button>
                   );
@@ -1051,8 +1065,10 @@ function Planning({
           ) : (
             <section className="empty-state planner-empty-state">
               <span className="empty-icon">▦</span>
-              <h4>Geen maaltijd ingepland</h4>
-              <p>Op {formatDate(calendarDate, { weekday: "long", day: "numeric", month: "long", year: "numeric" })} staat nog geen dagplanning. De bestaande periode bevat {days.length} geplande dagen. Uitbreiden van de planningsperiode kan via het latere seizoensbeheer.</p>
+              <h4>{dateOutsidePeriod ? "Buiten deze planningsperiode" : "Geen dagplanning beschikbaar"}</h4>
+              <p>{dateOutsidePeriod
+                ? `${formatDate(calendarDate, { weekday: "long", day: "numeric", month: "long", year: "numeric" })} valt buiten ${activePeriod.name}. Deze planning loopt van ${periodRangeLabel}. Selecteer een andere planning of maak een nieuwe periode aan via het blok hierboven.`
+                : `Voor ${formatDate(calendarDate, { weekday: "long", day: "numeric", month: "long", year: "numeric" })} is nog geen dagplanning beschikbaar.`}</p>
               <button type="button" className="button button-quiet" onClick={goToToday}>Terug naar vandaag</button>
             </section>
           )}
