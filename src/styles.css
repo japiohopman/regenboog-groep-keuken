@@ -1828,3 +1828,37 @@ h1 { margin-bottom:8px; font-size:clamp(26px,3vw,36px); font-weight:800; }
     height: 26px;
   }
 }
+
+
+/* Agenda-afwerking: lege datums en voorbereiding in week/maand */
+.week-calendar-day.outside-period,
+.month-calendar-day.outside-period {
+  border-style: dashed;
+  border-color: #e5ebe5;
+  background: #fafbf9;
+  color: #929e95;
+  cursor: pointer;
+}
+.week-calendar-day.outside-period:hover,
+.month-calendar-day.outside-period:hover {
+  border-color: #c9d8ca;
+  background: #f3f7f1;
+}
+.week-calendar-day.outside-period.selected,
+.month-calendar-day.outside-period.selected {
+  border-style: solid;
+  border-color: #83aa8b;
+  background: #eaf3e9;
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px #83aa8b;
+}
+.calendar-day-meta {
+  color: #819087 !important;
+  font-size: 8px !important;
+  font-weight: 600;
+  line-height: 1.25 !important;
+  -webkit-line-clamp: 1 !important;
+}
+.month-calendar-day > .calendar-day-meta {
+  margin-top: -2px;
+}
