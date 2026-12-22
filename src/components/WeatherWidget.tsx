@@ -225,7 +225,7 @@ export default function WeatherWidget() {
             className="weather-refresh"
             type="button"
             onClick={() => void refresh(true)}
-            disabled={status === "loading" || status === "missing-key"}
+            disabled={status === "loading"}
             title="Haal de laatst gepubliceerde weergegevens opnieuw op"
           >
             ↻ <span>Vernieuwen</span>
