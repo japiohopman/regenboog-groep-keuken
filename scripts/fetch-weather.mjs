@@ -30,6 +30,7 @@ async function publishSnapshot(snapshot) {
 function hasRecentData(snapshot) {
   const generatedAt = Date.parse(snapshot?.generatedAt ?? "");
   return Boolean(
+    snapshot?.location?.toLowerCase() === location.toLowerCase() &&
     snapshot?.data?.liveweer?.length &&
     Number.isFinite(generatedAt) &&
     now - generatedAt < STALE_FALLBACK_MS
@@ -38,7 +39,8 @@ function hasRecentData(snapshot) {
 
 const previous = await readPreviousSnapshot();
 const previousAttempt = Date.parse(previous?.lastAttemptAt ?? "");
-const hasRecentAttempt = Number.isFinite(previousAttempt) &&
+const hasRecentAttempt = previous?.location?.toLowerCase() === location.toLowerCase() &&
+  Number.isFinite(previousAttempt) &&
   previousAttempt > 0 &&
   now - previousAttempt < CACHE_DURATION_MS;
 
