@@ -183,6 +183,7 @@ function App() {
       try {
         const parsed = JSON.parse(String(reader.result)) as { data?: AppState };
         if (parsed.data?.settings && Array.isArray(parsed.data.days)) {
+          delete parsed.data.settings.scenario;
           setData(parsed.data);
           setSelectedDate(parsed.data.days[0]?.date ?? "2026-12-25");
           window.alert("Back-up geladen.");
@@ -399,7 +400,7 @@ function Metric({ label, value, detail }: { label: string; value: string; detail
 type IngredientDraft = { name: string; category: string; gramsPerPerson: number; scope: IngredientScope };
 
 
-function FrostPrepAlert({ warning }: { warning: SundayFrostForecast | null }) {
+function FrostPrepAlert({ warning, frostPortions }: { warning: SundayFrostForecast | null; frostPortions: number }) {
   if (!warning) return null;
   return (
     <section className="frost-prep-alert" role="alert">
@@ -407,7 +408,7 @@ function FrostPrepAlert({ warning }: { warning: SundayFrostForecast | null }) {
       <span className="frost-prep-alert-symbol" aria-hidden="true">⚠</span>
       <div>
         <strong>Voorbereiden op zondagvorst</strong>
-        <p>Voor zondag {warning.label} wordt een minimum van {warning.minimum}°C voorspeld. De planner rekent die zondag automatisch met de vorstbezetting van {222 + 28} porties. Neem dit mee in de grote Sligro-bestelling van woensdag voor donderdag t/m zondag.</p>
+        <p>Voor zondag {warning.label} wordt een minimum van {warning.minimum}°C voorspeld. De planner rekent die zondag automatisch met de vorstbezetting van {frostPortions} porties. Neem dit mee in de grote Sligro-bestelling van woensdag voor donderdag t/m zondag.</p>
       </div>
     </section>
   );
@@ -442,7 +443,7 @@ function Planning({
   return (
     <div className="page-stack">
       <PageTitle eyebrow="MENU'S & RECEPTVOORBEREIDING" title="Dagplanning" copy="Selecteer een dag om het menu, de aparte maaltijd en de ingrediënten voor de bestellijst uit te werken." />
-      <FrostPrepAlert warning={frostPrepWarning} />
+      <FrostPrepAlert warning={frostPrepWarning} frostPortions={settings.frostStandardPeople + settings.frostSeparatePeople} />
       <div className="planning-layout">
         <section className="day-list panel">
           <div className="section-heading"><h3>De 11 kookdagen</h3><span className="count-badge">{days.length}</span></div>
