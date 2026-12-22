@@ -491,7 +491,9 @@ function Planning({
   const frostPrepWarning = selectedWednesdayWarning ?? todayWednesdayWarning;
   const weekDates = getWeekDateKeys(calendarDate);
   const monthDates = getMonthDateKeys(calendarDate);
-  const monthNumber = new Date(calendarDate + "T12:00:00").getMonth();
+  const calendarMonth = new Date(calendarDate + "T12:00:00");
+  const monthNumber = calendarMonth.getMonth();
+  const monthYear = calendarMonth.getFullYear();
 
   function chooseCalendarDate(date: string) {
     if (!days.some((day) => day.date === date)) return;
@@ -590,7 +592,10 @@ function Planning({
             </>
           ) : (
             <>
-              <div className="section-heading"><h3>Maandoverzicht</h3><span className="count-badge">{days.filter((day) => new Date(day.date + "T12:00:00").getMonth() === monthNumber).length} geplande dagen</span></div>
+              <div className="section-heading"><h3>Maandoverzicht</h3><span className="count-badge">{days.filter((day) => {
+                const dayDate = new Date(day.date + "T12:00:00");
+                return dayDate.getMonth() === monthNumber && dayDate.getFullYear() === monthYear;
+              }).length} geplande dagen</span></div>
               <div className="calendar-scroll">
               <div className="month-calendar-weekdays">
                 {["ma", "di", "wo", "do", "vr", "za", "zo"].map((day) => <span key={day}>{day}</span>)}
