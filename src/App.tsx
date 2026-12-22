@@ -227,18 +227,6 @@ function App() {
       <OperationsBar nextOrder={nextSligroOrder} sundayFrost={sundayFrost} />
 
       <main id="top" className="main-wrap">
-        <section className="intro-row">
-          <div>
-            <p className="eyebrow">KEUKENOPERATIE · WINTERPLANNING</p>
-            <h1>Goed eten. Goed geregeld.</h1>
-            <p className="intro-copy">Eén plek voor de daghap, de aparte maaltijden, portieberekeningen, bestellingen en de dagelijkse voorbereiding.</p>
-          </div>
-<div className="automatic-planning-note">
-            <span className="automatic-planning-icon">↗</span>
-            <span><strong>Porties passen zich aan het weer aan</strong><small>Bij voorspelde vorst op een kookdag rekent de planner automatisch met het koude-dagenaantal.</small></span>
-          </div>
-        </section>
-
         <nav className="main-nav" aria-label="Hoofdnavigatie">
           {tabs.map((item) => (
             <button key={item.id} className={tab === item.id ? "nav-item active" : "nav-item"} onClick={() => setTab(item.id)}>
