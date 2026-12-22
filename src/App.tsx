@@ -19,7 +19,6 @@ import {
   dateKey,
   getFreezingForecastDates,
   getSundayFrostForWednesday,
-  getUpcomingSundayFrost,
 } from "./lib/weather";
 import type { SundayFrostForecast, PublishedWeather, WeatherClientState } from "./lib/weather";
 import {
@@ -31,10 +30,11 @@ import type { SligroOrderGroupId } from "./lib/sligro";
 
 type Tab = "dashboard" | "planning" | "shopping" | "prep" | "tools";
 type ToolsView = "calculator" | "capacity" | "backup";
+type PlannerView = "day" | "week" | "month";
 const STORAGE_KEY = "regenbooggroep-keukenplanner-v1";
 const tabs: { id: Tab; label: string; icon: string }[] = [
   { id: "dashboard", label: "Overzicht", icon: "◫" },
-  { id: "planning", label: "Dagplanning", icon: "▦" },
+  { id: "planning", label: "Planner", icon: "▦" },
   { id: "shopping", label: "Bestellijst", icon: "☷" },
   { id: "prep", label: "Mise-en-place", icon: "✓" },
   { id: "tools", label: "Tools", icon: "⚙" },
@@ -98,6 +98,44 @@ function NumberField({
   );
 }
 
+
+function getWeekDateKeys(value: string): string[] {
+  const start = new Date(value + "T12:00:00");
+  const weekdayOffset = (start.getDay() + 6) % 7;
+  start.setDate(start.getDate() - weekdayOffset);
+  return Array.from({ length: 7 }, (_, index) => {
+    const day = new Date(start);
+    day.setDate(start.getDate() + index);
+    return dateKey(day);
+  });
+}
+
+function getMonthDateKeys(value: string): string[] {
+  const selected = new Date(value + "T12:00:00");
+  const first = new Date(selected.getFullYear(), selected.getMonth(), 1, 12);
+  const weekdayOffset = (first.getDay() + 6) % 7;
+  first.setDate(first.getDate() - weekdayOffset);
+  return Array.from({ length: 42 }, (_, index) => {
+    const day = new Date(first);
+    day.setDate(first.getDate() + index);
+    return dateKey(day);
+  });
+}
+
+function PlannerDateLabel({ date, view }: { date: string; view: PlannerView }) {
+  const selected = new Date(date + "T12:00:00");
+  if (view === "month") {
+    return <>{selected.toLocaleDateString("nl-NL", { month: "long", year: "numeric" })}</>;
+  }
+  if (view === "week") {
+    const week = getWeekDateKeys(date);
+    const start = new Date(week[0] + "T12:00:00");
+    const end = new Date(week[6] + "T12:00:00");
+    return <>{start.toLocaleDateString("nl-NL", { day: "numeric", month: "short" })} – {end.toLocaleDateString("nl-NL", { day: "numeric", month: "short", year: "numeric" })}</>;
+  }
+  return <>{selected.toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</>;
+}
+
 function App() {
   const [data, setData] = useState<AppState>(loadState);
   const weatherState = usePublishedWeather();
@@ -105,13 +143,16 @@ function App() {
     () => getFreezingForecastDates(weatherState.snapshot),
     [weatherState.snapshot],
   );
-  const sundayFrost = useMemo(
-    () => getUpcomingSundayFrost(weatherState.snapshot),
-    [weatherState.snapshot],
-  );
   const [tab, setTab] = useState<Tab>("dashboard");
   const [toolsView, setToolsView] = useState<ToolsView>("calculator");
-  const [selectedDate, setSelectedDate] = useState("2026-12-25");
+  const todayKey = dateKey(new Date());
+  const [selectedDate, setSelectedDate] = useState(() =>
+    data.days.find((day) => day.date === todayKey)?.date
+      ?? data.days.find((day) => day.date >= todayKey)?.date
+      ?? data.days[0]?.date
+      ?? todayKey
+  );
+  const [plannerDate, setPlannerDate] = useState(todayKey);
   const [newIngredient, setNewIngredient] = useState({
     name: "", category: "Overig", gramsPerPerson: 0, scope: "regular" as IngredientScope,
   });
@@ -127,11 +168,7 @@ function App() {
     () => shoppingTotals(data.days, settings, frostDates),
     [data.days, settings, frostDates],
   );
-  const nextSligroOrder = getNextSligroOrder();
   const portionTotal = settings.portions.meatGrams + settings.portions.vegetableGrams + settings.portions.starchGrams;
-  const planPeriodLabel = data.days.length > 0
-    ? `${formatDate(data.days[0].date, { day: "numeric", month: "short", year: "numeric" })} — ${formatDate(data.days[data.days.length - 1].date, { day: "numeric", month: "short", year: "numeric" })}`
-    : "Geen actieve planning";
 
   function updateSettings(patch: Partial<AppState["settings"]>) {
     setData((current) => ({ ...current, settings: { ...current.settings, ...patch } }));
@@ -193,7 +230,9 @@ function App() {
         if (parsed.data?.settings && Array.isArray(parsed.data.days)) {
           delete parsed.data.settings.scenario;
           setData(parsed.data);
-          setSelectedDate(parsed.data.days[0]?.date ?? "2026-12-25");
+          const restoredDate = parsed.data.days[0]?.date ?? dateKey(new Date());
+          setSelectedDate(restoredDate);
+          setPlannerDate(restoredDate);
           window.alert("Back-up geladen.");
         } else {
           window.alert("Dit bestand bevat geen geldige keukenplanner-back-up.");
@@ -206,34 +245,39 @@ function App() {
     reader.readAsText(file);
   }
 
-  const navigateToDay = (date: string) => {
+  const selectPlannedDay = (date: string) => {
     setSelectedDate(date);
+    setPlannerDate(date);
+  };
+
+  const navigateToDay = (date: string) => {
+    selectPlannedDay(date);
     setTab("planning");
   };
 
   return (
     <div className="app-shell">
       <header className="topbar">
-        <a className="brand" href="#top" onClick={() => setTab("dashboard")}>
-          <img className="brand-logo" src={`${import.meta.env.BASE_URL}assets/brand/drg-logo.jpg`} alt="De Regenboog Groep" />
-          <span><strong>De Regenboog Groep</strong><small>Keukenplanner</small></span>
-        </a>
-        <div className="topbar-actions">
-          <span className="period-label">{planPeriodLabel}</span>
-          <button className="button button-quiet" onClick={() => window.print()}>Afdrukken</button>
+        <div className="topbar-main">
+          <a className="brand" href="#top" onClick={() => setTab("dashboard")}>
+            <img className="brand-logo" src={`${import.meta.env.BASE_URL}assets/brand/drg-logo.jpg`} alt="De Regenboog Groep" />
+            <span><strong>De Regenboog Groep</strong><small>Keukenplanner</small></span>
+          </a>
+          <nav className="main-nav" aria-label="Hoofdnavigatie">
+            {tabs.map((item) => (
+              <button key={item.id} className={tab === item.id ? "nav-item active" : "nav-item"} onClick={() => setTab(item.id)}>
+                <span className="nav-icon" aria-hidden="true">{item.icon}</span><span>{item.label}</span>
+              </button>
+            ))}
+          </nav>
+        </div>
+        <div className="today-strip">
+          <span>Vandaag</span>
+          <strong>{new Date().toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</strong>
         </div>
       </header>
 
-      <OperationsBar nextOrder={nextSligroOrder} sundayFrost={sundayFrost} />
-
       <main id="top" className="main-wrap">
-        <nav className="main-nav" aria-label="Hoofdnavigatie">
-          {tabs.map((item) => (
-            <button key={item.id} className={tab === item.id ? "nav-item active" : "nav-item"} onClick={() => setTab(item.id)}>
-              <span className="nav-icon">{item.icon}</span>{item.label}
-            </button>
-          ))}
-        </nav>
 
         {tab === "dashboard" && (
           <Dashboard data={data} frostDates={frostDates} weatherState={weatherState}
@@ -241,8 +285,10 @@ function App() {
             onOpenShopping={() => setTab("shopping")} onOpenPrep={() => setTab("prep")} />
         )}
         {tab === "planning" && (
-          <Planning days={data.days} selectedDay={selectedDay} settings={settings} frostDates={frostDates}
-            weatherSnapshot={weatherState.snapshot} onSelect={setSelectedDate} onUpdate={updateDay}
+          <Planning days={data.days} settings={settings} frostDates={frostDates}
+            weatherSnapshot={weatherState.snapshot}
+            calendarDate={plannerDate} onCalendarDateChange={setPlannerDate}
+            onSelect={selectPlannedDay} onUpdate={updateDay}
             newIngredient={newIngredient} setNewIngredient={setNewIngredient} onAddIngredient={addIngredient}
             onUpdateIngredient={updateIngredient}
             onDeleteIngredient={(date, id) => {
@@ -280,46 +326,6 @@ function App() {
   );
 }
 
-
-function OperationsBar({
-  nextOrder,
-  sundayFrost,
-}: {
-  nextOrder: ReturnType<typeof getNextSligroOrder>;
-  sundayFrost: SundayFrostForecast | null;
-}) {
-  return (
-    <section className="operations-bar" aria-label="Bestel- en weersignalen">
-      <div className="operations-inner">
-        <div className="operations-chip operations-order">
-          <span className="operations-label">SLIGRO</span>
-          <div>
-            <strong>{nextOrder.isToday ? "Vandaag bestellen" : `Bestellen ${nextOrder.dateLabel}`}</strong>
-            <small>Levering {nextOrder.deliveryDay} · voor {nextOrder.mealWindow}</small>
-          </div>
-        </div>
-        {sundayFrost ? (
-          <div className="operations-chip operations-frost" role="status">
-            <WeatherIcon condition={sundayFrost.image ?? "sneeuw"} size={34} />
-            <span className="operations-warning-triangle" aria-hidden="true">⚠</span>
-            <div>
-              <strong>Vorst verwacht zondag</strong>
-              <small>{sundayFrost.label} · minimum {sundayFrost.minimum}°C · vorstporties automatisch meegerekend</small>
-            </div>
-          </div>
-        ) : (
-          <div className="operations-chip operations-deliveries">
-            <span className="operations-truck" aria-hidden="true">▰</span>
-            <div>
-              <strong>Vaste leverdagen</strong>
-              <small>Sligro: maandag · dinsdag · donderdag</small>
-            </div>
-          </div>
-        )}
-      </div>
-    </section>
-  );
-}
 
 function Dashboard({
   data, frostDates, weatherState, onOpenDay, onOpenPlanning, onOpenShopping, onOpenPrep,
@@ -453,15 +459,17 @@ function FrostPrepAlert({ warning, frostPortions }: { warning: SundayFrostForeca
   );
 }
 
+
 function Planning({
-  days, selectedDay, settings, frostDates, weatherSnapshot, onSelect, onUpdate, newIngredient, setNewIngredient,
-  onAddIngredient, onUpdateIngredient, onDeleteIngredient,
+  days, settings, frostDates, weatherSnapshot, calendarDate, onCalendarDateChange, onSelect, onUpdate,
+  newIngredient, setNewIngredient, onAddIngredient, onUpdateIngredient, onDeleteIngredient,
 }: {
   days: DailyPlan[];
-  selectedDay: DailyPlan;
   settings: AppState["settings"];
   frostDates: readonly string[];
   weatherSnapshot: PublishedWeather | null;
+  calendarDate: string;
+  onCalendarDateChange: (date: string) => void;
   onSelect: (date: string) => void;
   onUpdate: (date: string, patch: Partial<DailyPlan>) => void;
   newIngredient: IngredientDraft;
@@ -471,108 +479,225 @@ function Planning({
   onDeleteIngredient: (date: string, id: string) => void;
 }) {
   const [filter, setFilter] = useState<"all" | "daghap" | "maaltijdsoep">("all");
-  const counts = peopleForDay(selectedDay, settings, frostDates);
   const visibleDays = days.filter((day) => filter === "all" || day.mealType === filter);
-  const selectedWednesdayWarning = getSundayFrostForWednesday(weatherSnapshot, selectedDay.date);
+  const selectedDay = days.find((day) => day.date === calendarDate);
+  const counts = selectedDay ? peopleForDay(selectedDay, settings, frostDates) : null;
+  const selectedWednesdayWarning = selectedDay
+    ? getSundayFrostForWednesday(weatherSnapshot, selectedDay.date)
+    : null;
   const today = new Date();
   const todayWednesdayWarning = today.getDay() === 3
     ? getSundayFrostForWednesday(weatherSnapshot, dateKey(today))
     : null;
   const frostPrepWarning = selectedWednesdayWarning ?? todayWednesdayWarning;
+  const weekDates = getWeekDateKeys(calendarDate);
+  const monthDates = getMonthDateKeys(calendarDate);
+  const calendarMonth = new Date(calendarDate + "T12:00:00");
+  const monthNumber = calendarMonth.getMonth();
+  const monthYear = calendarMonth.getFullYear();
+
+  function chooseCalendarDate(date: string) {
+    if (!days.some((day) => day.date === date)) return;
+    onCalendarDateChange(date);
+    onSelect(date);
+  }
+
+  const [calendarView, setCalendarView] = useState<PlannerView>("day");
+
+  function moveCalendar(direction: -1 | 1) {
+    const next = new Date(calendarDate + "T12:00:00");
+    if (calendarView === "day") next.setDate(next.getDate() + direction);
+    if (calendarView === "week") next.setDate(next.getDate() + direction * 7);
+    if (calendarView === "month") next.setMonth(next.getMonth() + direction);
+    const nextDate = dateKey(next);
+    onCalendarDateChange(nextDate);
+    if (days.some((day) => day.date === nextDate)) onSelect(nextDate);
+  }
+
+  function goToToday() {
+    const today = dateKey(new Date());
+    onCalendarDateChange(today);
+    if (days.some((day) => day.date === today)) onSelect(today);
+  }
+
   return (
     <div className="page-stack">
-      <PageTitle eyebrow="MENU'S & RECEPTVOORBEREIDING" title="Dagplanning" copy="Selecteer een dag om het menu, de aparte maaltijd en de ingrediënten voor de bestellijst uit te werken." />
+      <PageTitle eyebrow="KEUKENPLANNER" title="Planner" copy="Plan en bewerk de maaltijden per dag. Wissel tussen dag-, week- en maandweergave." />
       <FrostPrepAlert warning={frostPrepWarning} frostPortions={settings.frostStandardPeople + settings.frostSeparatePeople} />
+
+      <div className="planner-toolbar">
+        <div className="planner-view-tabs" role="group" aria-label="Agendaweergave">
+          {(["day", "week", "month"] as const).map((view) => (
+            <button key={view} type="button" className={calendarView === view ? "planner-view-tab active" : "planner-view-tab"}
+              aria-pressed={calendarView === view} onClick={() => setCalendarView(view)}>
+              {view === "day" ? "Dag" : view === "week" ? "Week" : "Maand"}
+            </button>
+          ))}
+        </div>
+        <div className="planner-date-controls">
+          <button type="button" className="planner-arrow" aria-label="Vorige periode" onClick={() => moveCalendar(-1)}>‹</button>
+          <button type="button" className="planner-today" onClick={goToToday}>Vandaag</button>
+          <strong className="planner-date-heading"><PlannerDateLabel date={calendarDate} view={calendarView} /></strong>
+          <button type="button" className="planner-arrow" aria-label="Volgende periode" onClick={() => moveCalendar(1)}>›</button>
+        </div>
+      </div>
+
       <div className="planning-layout">
         <section className="day-list panel">
-          <div className="section-heading"><h3>Kookdagen</h3><span className="count-badge">{days.length}</span></div>
-          <div className="filter-row">
-            {(["all", "daghap", "maaltijdsoep"] as const).map((value) => (
-              <button key={value} className={filter === value ? "filter-chip active" : "filter-chip"} onClick={() => setFilter(value)}>
-                {value === "all" ? "Alles" : value === "daghap" ? "Daghap" : "Soep"}
-              </button>
-            ))}
-          </div>
-          <div className="day-list-items">
-            {visibleDays.map((day) => {
-              const dayCounts = peopleForDay(day, settings, frostDates);
-              const d = new Date(day.date + "T12:00:00");
-              return (
-                <button key={day.date} className={selectedDay.date === day.date ? "day-select selected" : "day-select"} onClick={() => onSelect(day.date)}>
-                  <span className="day-date"><strong>{d.getDate()}</strong><small>{d.toLocaleDateString("nl-NL", { month: "short" })}</small></span>
-                  <span className="day-select-copy"><strong>{day.menu}</strong><small>{day.weekday} · {day.mealType === "maaltijdsoep" ? "Maaltijdsoep" : "Daghap"}</small></span>
-                  <span className="day-portions">{dayCounts.total}{frostDates.includes(day.date) ? <small className="frost-count-marker"> · vorst</small> : null}</span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
-
-        <section className="editor-column">
-          <div className="panel editor-panel">
-            <div className="section-heading">
-              <div><p className="eyebrow">{formatDate(selectedDay.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p><h3>Menu bewerken</h3></div>
-              <span className={selectedDay.status === "bevestigd" ? "pill pill-success" : "pill pill-neutral"}>{selectedDay.status === "bevestigd" ? "Bevestigd" : "Voorstel"}</span>
-            </div>
-            <label className="field-label">Type maaltijd</label>
-            <div className="choice-row">
-              <button className={selectedDay.mealType === "daghap" ? "choice active" : "choice"} onClick={() => onUpdate(selectedDay.date, { mealType: "daghap" })}>Daghap</button>
-              <button className={selectedDay.mealType === "maaltijdsoep" ? "choice active" : "choice"} onClick={() => onUpdate(selectedDay.date, { mealType: "maaltijdsoep" })}>Maaltijdsoep</button>
-            </div>
-            <label className="confirm-toggle rice-checkbox"><input type="checkbox" checked={selectedDay.usesRice} onChange={(event) => onUpdate(selectedDay.date, { usesRice: event.target.checked })} /> Rijst op het menu</label>
-            <label className="field-label" htmlFor="rice-scope">Rijst berekenen voor</label>
-            <select id="rice-scope" className="text-input" value={selectedDay.riceScope} disabled={!selectedDay.usesRice} onChange={(event) => onUpdate(selectedDay.date, { riceScope: event.target.value as IngredientScope })}>
-              <option value="regular">Reguliere groep</option>
-              <option value="separate">Aparte groep</option>
-              <option value="everyone">Iedereen (regulier + apart)</option>
-            </select>
-            <label className="field-label" htmlFor="main-menu">Reguliere maaltijd</label>
-            <input id="main-menu" className="text-input" value={selectedDay.menu} onChange={(event) => onUpdate(selectedDay.date, { menu: event.target.value })} />
-            <label className="field-label" htmlFor="separate-menu">Aparte maaltijd (28 personen)</label>
-            <input id="separate-menu" className="text-input" placeholder="Vul het aparte gerecht in" value={selectedDay.separateMenu} onChange={(event) => onUpdate(selectedDay.date, { separateMenu: event.target.value })} />
-            <p className="microcopy">Op zaterdag worden aparte porties automatisch op 0 gezet. De eisen van de aparte groep zijn nog niet vastgelegd.</p>
-            <label className="field-label" htmlFor="dessert">Toetje (optioneel)</label>
-            <input id="dessert" className="text-input" placeholder="Bijv. yoghurt, fruit of vla" value={selectedDay.dessert} onChange={(event) => onUpdate(selectedDay.date, { dessert: event.target.value })} />
-            <label className="field-label" htmlFor="day-note">Keukennotities</label>
-            <textarea id="day-note" className="text-area" rows={3} value={selectedDay.note} onChange={(event) => onUpdate(selectedDay.date, { note: event.target.value })} placeholder="Voorbereiding, bijzonderheden of serveerwijze..." />
-            <div className="editor-bottom-row">
-              <div className="count-summary"><strong>{counts.total} porties</strong><small>{counts.regular} regulier · {counts.separate} apart</small></div>
-              <label className="confirm-toggle"><input type="checkbox" checked={selectedDay.status === "bevestigd"} onChange={(event) => onUpdate(selectedDay.date, { status: event.target.checked ? "bevestigd" : "idee" })} /> Menu bevestigd</label>
-            </div>
-          </div>
-
-          <div className="panel">
-            <div className="section-heading"><div><p className="eyebrow">RECEPT → BESTELLIJST</p><h3>Ingrediënten per persoon</h3></div><span className="count-badge">{selectedDay.ingredients.length}</span></div>
-            <p className="panel-copy">Voeg ingrediënten toe met het aantal gram per persoon. De planner rekent de benodigde kilo's uit voor de gekozen groep en telt dezelfde ingrediënten over alle dagen bij elkaar op.</p>
-            {selectedDay.ingredients.length > 0 && (
-              <div className="ingredient-table">
-                {selectedDay.ingredients.map((ingredient) => {
-                  const servings = portionsForScope(ingredient.scope, counts);
-                  const amount = ingredientQuantityGrams(ingredient, counts);
+          {calendarView === "day" ? (
+            <>
+              <div className="section-heading"><h3>Geplande dagen</h3><span className="count-badge">{days.length}</span></div>
+              <div className="filter-row">
+                {(["all", "daghap", "maaltijdsoep"] as const).map((value) => (
+                  <button key={value} className={filter === value ? "filter-chip active" : "filter-chip"} onClick={() => setFilter(value)}>
+                    {value === "all" ? "Alles" : value === "daghap" ? "Daghap" : "Soep"}
+                  </button>
+                ))}
+              </div>
+              <div className="day-list-items">
+                {visibleDays.map((day) => {
+                  const dayCounts = peopleForDay(day, settings, frostDates);
+                  const d = new Date(day.date + "T12:00:00");
                   return (
-                    <div className="ingredient-row" key={ingredient.id}>
-                      <div className="ingredient-name"><strong>{ingredient.name}</strong><small>{ingredient.category} · {servings} porties · {kgLabel(amount)}</small></div>
-                      <input aria-label={"Gram per persoon voor " + ingredient.name} type="number" min="0" value={ingredient.gramsPerPerson} onChange={(event) => onUpdateIngredient(selectedDay.date, ingredient.id, { gramsPerPerson: Math.max(0, Number(event.target.value) || 0) })} />
-                      <select aria-label={"Groep voor " + ingredient.name} value={ingredient.scope} onChange={(event) => onUpdateIngredient(selectedDay.date, ingredient.id, { scope: event.target.value as IngredientScope })}>
-                        <option value="regular">Regulier</option><option value="separate">Apart</option><option value="everyone">Iedereen</option>
-                      </select>
-                      <button className="icon-button danger" title="Ingrediënt verwijderen" onClick={() => onDeleteIngredient(selectedDay.date, ingredient.id)}>×</button>
-                    </div>
+                    <button key={day.date} className={calendarDate === day.date ? "day-select selected" : "day-select"}
+                      onClick={() => chooseCalendarDate(day.date)}>
+                      <span className="day-date"><strong>{d.getDate()}</strong><small>{d.toLocaleDateString("nl-NL", { month: "short" })}</small></span>
+                      <span className="day-select-copy"><strong>{day.menu}</strong><small>{day.weekday} · {day.mealType === "maaltijdsoep" ? "Maaltijdsoep" : "Daghap"}</small></span>
+                      <span className="day-portions">{dayCounts.total}{frostDates.includes(day.date) ? <small className="frost-count-marker"> · vorst</small> : null}</span>
+                    </button>
                   );
                 })}
               </div>
-            )}
-            <form className="ingredient-form" onSubmit={onAddIngredient}>
-              <input className="text-input" aria-label="Ingrediëntnaam" placeholder="Ingrediënt (bijv. kipdijfilet)" value={newIngredient.name} onChange={(event) => setNewIngredient((current) => ({ ...current, name: event.target.value }))} />
-              <input className="text-input" aria-label="Categorie" placeholder="Categorie" value={newIngredient.category} onChange={(event) => setNewIngredient((current) => ({ ...current, category: event.target.value }))} />
-              <input className="text-input grams-input" aria-label="Gram per persoon" type="number" min="0" placeholder="g p.p." value={newIngredient.gramsPerPerson || ""} onChange={(event) => setNewIngredient((current) => ({ ...current, gramsPerPerson: Number(event.target.value) || 0 }))} />
-              <select className="text-input" aria-label="Groep" value={newIngredient.scope} onChange={(event) => setNewIngredient((current) => ({ ...current, scope: event.target.value as IngredientScope }))}>
-                <option value="regular">Regulier</option><option value="separate">Apart</option><option value="everyone">Iedereen</option>
-              </select>
-              <button className="button button-primary" type="submit">+ Ingrediënt</button>
-            </form>
-            <p className="microcopy">Gebruik de droge inkoophoeveelheid. Voor rijst kun je in de Calculator ook de norm van 2 kg per 30 personen gebruiken.</p>
-          </div>
+            </>
+          ) : calendarView === "week" ? (
+            <>
+              <div className="section-heading"><h3>Weekoverzicht</h3><span className="count-badge">{weekDates.length} dagen</span></div>
+              <div className="calendar-scroll">
+                <div className="week-calendar-grid">
+                {weekDates.map((date) => {
+                  const day = days.find((item) => item.date === date);
+                  const parsed = new Date(date + "T12:00:00");
+                  return (
+                    <button key={date} type="button" disabled={!day}
+                      className={`week-calendar-day${day ? " has-plan" : ""}${calendarDate === date ? " selected" : ""}`}
+                      onClick={() => chooseCalendarDate(date)}>
+                      <span>{parsed.toLocaleDateString("nl-NL", { weekday: "short" })}</span>
+                      <strong>{parsed.getDate()}</strong>
+                      <small>{day ? day.menu : "Geen planning"}</small>
+                      {day && frostDates.includes(date) ? <i aria-label="Vorstverwachting">❄</i> : null}
+                    </button>
+                  );
+                })}
+                </div>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="section-heading"><h3>Maandoverzicht</h3><span className="count-badge">{days.filter((day) => {
+                const dayDate = new Date(day.date + "T12:00:00");
+                return dayDate.getMonth() === monthNumber && dayDate.getFullYear() === monthYear;
+              }).length} geplande dagen</span></div>
+              <div className="calendar-scroll">
+              <div className="month-calendar-weekdays">
+                {["ma", "di", "wo", "do", "vr", "za", "zo"].map((day) => <span key={day}>{day}</span>)}
+              </div>
+              <div className="month-calendar-grid">
+                {monthDates.map((date) => {
+                  const day = days.find((item) => item.date === date);
+                  const parsed = new Date(date + "T12:00:00");
+                  const outsideMonth = parsed.getMonth() !== monthNumber;
+                  return (
+                    <button key={date} type="button" disabled={!day}
+                      className={`month-calendar-day${outsideMonth ? " outside-month" : ""}${day ? " has-plan" : ""}${calendarDate === date ? " selected" : ""}`}
+                      onClick={() => chooseCalendarDate(date)}>
+                      <span className="month-day-number">{parsed.getDate()}</span>
+                      {day ? <small>{day.menu}</small> : null}
+                      {day && frostDates.includes(date) ? <i aria-label="Vorstverwachting">❄</i> : null}
+                    </button>
+                  );
+                })}
+              </div>
+              </div>
+            </>
+          )}
+        </section>
+
+        <section className="editor-column">
+          {selectedDay && counts ? (
+            <>
+              <div className="panel editor-panel">
+                <div className="section-heading">
+                  <div><p className="eyebrow">{formatDate(selectedDay.date, { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</p><h3>Menu bewerken</h3></div>
+                  <span className={selectedDay.status === "bevestigd" ? "pill pill-success" : "pill pill-neutral"}>{selectedDay.status === "bevestigd" ? "Bevestigd" : "Voorstel"}</span>
+                </div>
+                <label className="field-label">Type maaltijd</label>
+                <div className="choice-row">
+                  <button className={selectedDay.mealType === "daghap" ? "choice active" : "choice"} onClick={() => onUpdate(selectedDay.date, { mealType: "daghap" })}>Daghap</button>
+                  <button className={selectedDay.mealType === "maaltijdsoep" ? "choice active" : "choice"} onClick={() => onUpdate(selectedDay.date, { mealType: "maaltijdsoep" })}>Maaltijdsoep</button>
+                </div>
+                <label className="confirm-toggle rice-checkbox"><input type="checkbox" checked={selectedDay.usesRice} onChange={(event) => onUpdate(selectedDay.date, { usesRice: event.target.checked })} /> Rijst op het menu</label>
+                <label className="field-label" htmlFor="rice-scope">Rijst berekenen voor</label>
+                <select id="rice-scope" className="text-input" value={selectedDay.riceScope} disabled={!selectedDay.usesRice} onChange={(event) => onUpdate(selectedDay.date, { riceScope: event.target.value as IngredientScope })}>
+                  <option value="regular">Reguliere groep</option>
+                  <option value="separate">Aparte groep</option>
+                  <option value="everyone">Iedereen (regulier + apart)</option>
+                </select>
+                <label className="field-label" htmlFor="main-menu">Reguliere maaltijd</label>
+                <input id="main-menu" className="text-input" value={selectedDay.menu} onChange={(event) => onUpdate(selectedDay.date, { menu: event.target.value })} />
+                <label className="field-label" htmlFor="separate-menu">Aparte maaltijd (28 personen)</label>
+                <input id="separate-menu" className="text-input" placeholder="Vul het aparte gerecht in" value={selectedDay.separateMenu} onChange={(event) => onUpdate(selectedDay.date, { separateMenu: event.target.value })} />
+                <p className="microcopy">Op zaterdag worden aparte porties automatisch op 0 gezet. De eisen van de aparte groep zijn nog niet vastgelegd.</p>
+                <label className="field-label" htmlFor="dessert">Toetje (optioneel)</label>
+                <input id="dessert" className="text-input" placeholder="Bijv. yoghurt, fruit of vla" value={selectedDay.dessert} onChange={(event) => onUpdate(selectedDay.date, { dessert: event.target.value })} />
+                <label className="field-label" htmlFor="day-note">Keukennotities</label>
+                <textarea id="day-note" className="text-area" rows={3} value={selectedDay.note} onChange={(event) => onUpdate(selectedDay.date, { note: event.target.value })} placeholder="Voorbereiding, bijzonderheden of serveerwijze..." />
+                <div className="editor-bottom-row">
+                  <div className="count-summary"><strong>{counts.total} porties</strong><small>{counts.regular} regulier · {counts.separate} apart</small></div>
+                  <label className="confirm-toggle"><input type="checkbox" checked={selectedDay.status === "bevestigd"} onChange={(event) => onUpdate(selectedDay.date, { status: event.target.checked ? "bevestigd" : "idee" })} /> Menu bevestigd</label>
+                </div>
+              </div>
+
+              <div className="panel">
+                <div className="section-heading"><div><p className="eyebrow">RECEPT → BESTELLIJST</p><h3>Ingrediënten per persoon</h3></div><span className="count-badge">{selectedDay.ingredients.length}</span></div>
+                <p className="panel-copy">Voeg ingrediënten toe met het aantal gram per persoon. De planner rekent de benodigde kilo's uit voor de gekozen groep en telt dezelfde ingrediënten over alle dagen bij elkaar op.</p>
+                {selectedDay.ingredients.length > 0 && (
+                  <div className="ingredient-table">
+                    {selectedDay.ingredients.map((ingredient) => {
+                      const servings = portionsForScope(ingredient.scope, counts);
+                      const amount = ingredientQuantityGrams(ingredient, counts);
+                      return (
+                        <div className="ingredient-row" key={ingredient.id}>
+                          <div className="ingredient-name"><strong>{ingredient.name}</strong><small>{ingredient.category} · {servings} porties · {kgLabel(amount)}</small></div>
+                          <input aria-label={"Gram per persoon voor " + ingredient.name} type="number" min="0" value={ingredient.gramsPerPerson} onChange={(event) => onUpdateIngredient(selectedDay.date, ingredient.id, { gramsPerPerson: Math.max(0, Number(event.target.value) || 0) })} />
+                          <select aria-label={"Groep voor " + ingredient.name} value={ingredient.scope} onChange={(event) => onUpdateIngredient(selectedDay.date, ingredient.id, { scope: event.target.value as IngredientScope })}>
+                            <option value="regular">Regulier</option><option value="separate">Apart</option><option value="everyone">Iedereen</option>
+                          </select>
+                          <button className="icon-button danger" title="Ingrediënt verwijderen" onClick={() => onDeleteIngredient(selectedDay.date, ingredient.id)}>×</button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+                <form className="ingredient-form" onSubmit={onAddIngredient}>
+                  <input className="text-input" aria-label="Ingrediëntnaam" placeholder="Ingrediënt (bijv. kipdijfilet)" value={newIngredient.name} onChange={(event) => setNewIngredient((current) => ({ ...current, name: event.target.value }))} />
+                  <input className="text-input" aria-label="Categorie" placeholder="Categorie" value={newIngredient.category} onChange={(event) => setNewIngredient((current) => ({ ...current, category: event.target.value }))} />
+                  <input className="text-input grams-input" aria-label="Gram per persoon" type="number" min="0" placeholder="g p.p." value={newIngredient.gramsPerPerson || ""} onChange={(event) => setNewIngredient((current) => ({ ...current, gramsPerPerson: Number(event.target.value) || 0 }))} />
+                  <select className="text-input" aria-label="Groep" value={newIngredient.scope} onChange={(event) => setNewIngredient((current) => ({ ...current, scope: event.target.value as IngredientScope }))}>
+                    <option value="regular">Regulier</option><option value="separate">Apart</option><option value="everyone">Iedereen</option>
+                  </select>
+                  <button className="button button-primary" type="submit">+ Ingrediënt</button>
+                </form>
+                <p className="microcopy">Gebruik de droge inkoophoeveelheid. Voor rijst kun je in de Calculator ook de norm van 2 kg per 30 personen gebruiken.</p>
+              </div>
+            </>
+          ) : (
+            <section className="empty-state planner-empty-state">
+              <span className="empty-icon">▦</span>
+              <h4>Geen maaltijd ingepland</h4>
+              <p>Op {formatDate(calendarDate, { weekday: "long", day: "numeric", month: "long", year: "numeric" })} staat nog geen dagplanning. De bestaande periode bevat {days.length} geplande dagen. Uitbreiden van de planningsperiode kan via het latere seizoensbeheer.</p>
+              <button type="button" className="button button-quiet" onClick={goToToday}>Terug naar vandaag</button>
+            </section>
+          )}
         </section>
       </div>
     </div>
