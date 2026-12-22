@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import type { PlanningPeriod } from "../types";
 
@@ -36,6 +36,14 @@ export default function PlanningPeriodManager({
   const [copyIngredients, setCopyIngredients] = useState(false);
   const [copyTasks, setCopyTasks] = useState(true);
   const [copySettings, setCopySettings] = useState(true);
+
+  useEffect(() => {
+    const year = new Date(activePeriod.startDate + "T12:00:00").getFullYear() + 1;
+    setName(`Winteropvang ${year}–${year + 1}`);
+    setStartDate(`${year}-12-01`);
+    setEndDate(`${year + 1}-04-01`);
+    setSourcePeriodId(activePeriod.id);
+  }, [activePeriod.id, activePeriod.startDate]);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
