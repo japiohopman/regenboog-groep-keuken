@@ -261,7 +261,13 @@ function App() {
         <div className="topbar-main">
           <a className="brand" href="#top" onClick={() => setTab("dashboard")}>
             <img className="brand-logo" src={`${import.meta.env.BASE_URL}assets/brand/drg-logo.jpg`} alt="De Regenboog Groep" />
-            <span><strong>De Regenboog Groep</strong><small>Keukenplanner</small></span>
+            <span className="brand-copy">
+              <strong>De Regenboog Groep</strong>
+              <small>Keukenplanner</small>
+              <time className="brand-date" dateTime={dateKey(new Date())}>
+                {new Date().toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}
+              </time>
+            </span>
           </a>
           <nav className="main-nav" aria-label="Hoofdnavigatie">
             {tabs.map((item) => (
@@ -271,16 +277,13 @@ function App() {
             ))}
           </nav>
         </div>
-        <div className="today-strip">
-          <span>Vandaag</span>
-          <strong>{new Date().toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</strong>
-        </div>
+        <WeatherWidget weatherState={weatherState} />
       </header>
 
       <main id="top" className="main-wrap">
 
         {tab === "dashboard" && (
-          <Dashboard data={data} frostDates={frostDates} weatherState={weatherState}
+          <Dashboard data={data} frostDates={frostDates}
             onOpenDay={navigateToDay} onOpenPlanning={() => setTab("planning")}
             onOpenShopping={() => setTab("shopping")} onOpenPrep={() => setTab("prep")} />
         )}
@@ -328,35 +331,18 @@ function App() {
 
 
 function Dashboard({
-  data, frostDates, weatherState, onOpenDay, onOpenPlanning, onOpenShopping, onOpenPrep,
+  data, frostDates, onOpenDay, onOpenPlanning, onOpenShopping, onOpenPrep,
 }: {
   data: AppState;
   frostDates: readonly string[];
-  weatherState: WeatherClientState;
   onOpenDay: (date: string) => void;
   onOpenPlanning: () => void;
   onOpenShopping: () => void;
   onOpenPrep: () => void;
 }) {
   const nextOrder = getNextSligroOrder();
-  const firstDate = data.days[0]?.date;
-  const lastDate = data.days[data.days.length - 1]?.date;
-  const periodCopy = firstDate && lastDate
-    ? `De huidige planning loopt van ${formatDate(firstDate, { day: "numeric", month: "long" })} tot en met ${formatDate(lastDate, { day: "numeric", month: "long", year: "numeric" })}. De menu's en voorbereidingen blijven bewerkbaar.`
-    : "De keukenplanning is klaar om gevuld te worden.";
   return (
     <div className="page-stack">
-      <section className="welcome-card welcome-card-compact">
-        <div>
-          <span className="pill pill-light">ACTIEVE KEUKENPLANNING</span>
-          <h2>Goed eten. Goed geregeld.</h2>
-          <p>{periodCopy}</p>
-          <button className="button button-light" onClick={onOpenPlanning}>Open dagplanning <span>→</span></button>
-        </div>
-      </section>
-
-      <WeatherWidget weatherState={weatherState} />
-
       <div className="dashboard-grid">
         <section className="panel">
           <div className="section-heading"><div><p className="eyebrow">VOLGENDE BESTELRONDE</p><h3>Sligro</h3></div><span className="pill pill-warning">{nextOrder.isToday ? "Vandaag bestellen" : "Gepland"}</span></div>
