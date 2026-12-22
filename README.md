@@ -24,7 +24,7 @@ npm run preview
 
 ## Hosting
 
-De GitHub Pages-workflow staat in \`.github/workflows/pages.yml\`. De repository moet in GitHub Pages op **GitHub Actions** ingesteld zijn. Let op: GitHub Pages-publicatie is openbaar. Voor een persoonlijk GitHub Free-account moet de repository openbaar zijn; maak de repository niet openbaar zonder eerst bewust te kiezen voor publieke hosting.
+De GitHub Pages-workflow staat in \`.github/workflows/pages.yml\`. Bij iedere push naar `main` bouwt GitHub Actions de React-app en publiceert daarna de inhoud van `dist` automatisch. De repository en gepubliceerde app zijn openbaar.
 
 ## Keukenafspraken (eerste uitgangspunten)
 
@@ -48,7 +48,7 @@ De aantallen en menu's zijn uitgangspunten en voorstellen. Controleer en bevesti
 
 ## Kwaliteitscontrole
 
-Bij elke push naar `main` en bij pull requests voert GitHub Actions een TypeScript-controle en productiebouw uit. De Pages-deployworkflow is handmatig te starten zodra Pages voor deze repository is toegestaan en ingesteld.
+Bij elke push naar `main` en bij pull requests voert GitHub Actions een TypeScript-controle en productiebouw uit. Bij iedere push naar `main` wordt na de build ook automatisch de nieuwe versie op GitHub Pages gepubliceerd.
 
 ## Projectstructuur
 
