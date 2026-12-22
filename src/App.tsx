@@ -230,7 +230,9 @@ function App() {
         if (parsed.data?.settings && Array.isArray(parsed.data.days)) {
           delete parsed.data.settings.scenario;
           setData(parsed.data);
-          setSelectedDate(parsed.data.days[0]?.date ?? "2026-12-25");
+          const restoredDate = parsed.data.days[0]?.date ?? dateKey(new Date());
+          setSelectedDate(restoredDate);
+          setPlannerDate(restoredDate);
           window.alert("Back-up geladen.");
         } else {
           window.alert("Dit bestand bevat geen geldige keukenplanner-back-up.");
@@ -497,15 +499,17 @@ function Planning({
     onSelect(date);
   }
 
+  const [calendarView, setCalendarView] = useState<PlannerView>("day");
+
   function moveCalendar(direction: -1 | 1) {
     const next = new Date(calendarDate + "T12:00:00");
     if (calendarView === "day") next.setDate(next.getDate() + direction);
     if (calendarView === "week") next.setDate(next.getDate() + direction * 7);
     if (calendarView === "month") next.setMonth(next.getMonth() + direction);
-    onCalendarDateChange(dateKey(next));
+    const nextDate = dateKey(next);
+    onCalendarDateChange(nextDate);
+    if (days.some((day) => day.date === nextDate)) onSelect(nextDate);
   }
-
-  const [calendarView, setCalendarView] = useState<PlannerView>("day");
 
   function goToToday() {
     const today = dateKey(new Date());
@@ -513,7 +517,6 @@ function Planning({
     if (days.some((day) => day.date === today)) onSelect(today);
   }
 
-  const todayKey = dateKey(new Date());
   return (
     <div className="page-stack">
       <PageTitle eyebrow="KEUKENPLANNER" title="Planner" copy="Plan en bewerk de maaltijden per dag. Wissel tussen dag-, week- en maandweergave." />
@@ -568,7 +571,7 @@ function Planning({
               <div className="section-heading"><h3>Weekoverzicht</h3><span className="count-badge">{weekDates.length} dagen</span></div>
               <div className="calendar-scroll">
                 <div className="week-calendar-grid">
-                {weekDates.map((date) => {}
+                {weekDates.map((date) => {
                   const day = days.find((item) => item.date === date);
                   const parsed = new Date(date + "T12:00:00");
                   return (
