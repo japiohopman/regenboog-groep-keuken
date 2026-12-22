@@ -13,6 +13,8 @@ import {
 } from "./lib/calculations";
 import type { AppState, DailyPlan, Ingredient, IngredientScope } from "./types";
 import WeatherWidget from "./components/WeatherWidget";
+import CalculatorWidget from "./components/CalculatorWidget";
+import ToolWindow from "./components/ToolWindow";
 import WeatherIcon from "./components/WeatherIcon";
 import { usePublishedWeather } from "./hooks/usePublishedWeather";
 import {
@@ -29,7 +31,7 @@ import {
 import type { SligroOrderGroupId } from "./lib/sligro";
 
 type Tab = "dashboard" | "planning" | "shopping" | "prep" | "tools";
-type ToolsView = "calculator" | "capacity" | "backup";
+type ToolId = "calculator" | "portions" | "capacity";
 type PlannerView = "day" | "week" | "month";
 const STORAGE_KEY = "regenbooggroep-keukenplanner-v1";
 const tabs: { id: Tab; label: string; icon: string }[] = [
@@ -38,11 +40,6 @@ const tabs: { id: Tab; label: string; icon: string }[] = [
   { id: "shopping", label: "Bestellijst", icon: "☷" },
   { id: "prep", label: "Mise-en-place", icon: "✓" },
   { id: "tools", label: "Tools", icon: "⚙" },
-];
-const toolViews: { id: ToolsView; label: string }[] = [
-  { id: "calculator", label: "Calculator" },
-  { id: "capacity", label: "Bezetting & capaciteit" },
-  { id: "backup", label: "Back-up" },
 ];
 
 function loadState(): AppState {
@@ -144,7 +141,10 @@ function App() {
     [weatherState.snapshot],
   );
   const [tab, setTab] = useState<Tab>("dashboard");
-  const [toolsView, setToolsView] = useState<ToolsView>("calculator");
+  const [launcherOpen, setLauncherOpen] = useState(false);
+  const [openWidgets, setOpenWidgets] = useState<ToolId[]>([]);
+  const [minimizedWidgets, setMinimizedWidgets] = useState<ToolId[]>([]);
+  const [activeWidget, setActiveWidget] = useState<ToolId | null>(null);
   const todayKey = dateKey(new Date());
   const [selectedDate, setSelectedDate] = useState(() =>
     data.days.find((day) => day.date === todayKey)?.date
@@ -169,6 +169,44 @@ function App() {
     [data.days, settings, frostDates],
   );
   const portionTotal = settings.portions.meatGrams + settings.portions.vegetableGrams + settings.portions.starchGrams;
+
+  function openWidget(id: ToolId) {
+    setOpenWidgets((current) => current.includes(id) ? current : [...current, id]);
+    setMinimizedWidgets((current) => current.filter((item) => item !== id));
+    setActiveWidget(id);
+    setLauncherOpen(false);
+  }
+
+  function closeWidget(id: ToolId) {
+    const remaining = openWidgets.filter((item) => item !== id);
+    setOpenWidgets(remaining);
+    setMinimizedWidgets((current) => current.filter((item) => item !== id));
+    setActiveWidget((current) => current === id ? (remaining.filter((item) => !minimizedWidgets.includes(item)).at(-1) ?? null) : current);
+  }
+
+  function minimizeWidget(id: ToolId) {
+    setMinimizedWidgets((current) => current.includes(id) ? current : [...current, id]);
+    setActiveWidget((current) => current === id
+      ? (openWidgets.filter((item) => item !== id && !minimizedWidgets.includes(item)).at(-1) ?? null)
+      : current);
+  }
+
+  function restoreWidget(id: ToolId) {
+    setMinimizedWidgets((current) => current.filter((item) => item !== id));
+    setActiveWidget(id);
+  }
+
+  useEffect(() => {
+    if (!activeWidget) return;
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key !== "Escape") return;
+      setOpenWidgets((current) => current.filter((item) => item !== activeWidget));
+      setMinimizedWidgets((current) => current.filter((item) => item !== activeWidget));
+      setActiveWidget(null);
+    }
+    window.addEventListener("keydown", handleEscape);
+    return () => window.removeEventListener("keydown", handleEscape);
+  }, [activeWidget]);
 
   function updateSettings(patch: Partial<AppState["settings"]>) {
     setData((current) => ({ ...current, settings: { ...current.settings, ...patch } }));
@@ -270,8 +308,34 @@ function App() {
             </span>
           </a>
           <nav className="main-nav" aria-label="Hoofdnavigatie">
-            {tabs.map((item) => (
-              <button key={item.id} className={tab === item.id ? "nav-item active" : "nav-item"} onClick={() => setTab(item.id)}>
+            {tabs.map((item) => item.id === "tools" ? (
+              <div className="tools-launcher-wrap" key={item.id}>
+                <button type="button" className={launcherOpen || tab === "tools" ? "nav-item active" : "nav-item"}
+                  aria-expanded={launcherOpen} aria-haspopup="menu" onClick={() => setLauncherOpen((open) => !open)}>
+                  <span className="nav-icon" aria-hidden="true">{item.icon}</span><span>{item.label}</span>
+                </button>
+                {launcherOpen && (
+                  <div className="tools-launcher-menu" role="menu" aria-label="Keukenhulpmiddelen">
+                    <p className="tools-launcher-heading">Hulpmiddelen</p>
+                    <button type="button" role="menuitem" onClick={() => openWidget("calculator")}>
+                      <span aria-hidden="true">＋</span><span><strong>Rekenmachine</strong><small>Reken snel iets uit</small></span>
+                    </button>
+                    <button type="button" role="menuitem" onClick={() => openWidget("portions")}>
+                      <span aria-hidden="true">⚖</span><span><strong>Portiecalculator</strong><small>Bezetting, porties en rijstnorm</small></span>
+                    </button>
+                    <button type="button" role="menuitem" onClick={() => openWidget("capacity")}>
+                      <span aria-hidden="true">▥</span><span><strong>Bezetting & capaciteit</strong><small>Vaste keukenuitgangspunten</small></span>
+                    </button>
+                    <div className="tools-launcher-divider" />
+                    <button type="button" role="menuitem" onClick={() => { setTab("tools"); setLauncherOpen(false); }}>
+                      <span aria-hidden="true">↗</span><span><strong>Back-upbeheer</strong><small>Planning downloaden of terugzetten</small></span>
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <button key={item.id} type="button" className={tab === item.id ? "nav-item active" : "nav-item"}
+                onClick={() => { setTab(item.id); setLauncherOpen(false); }}>
                 <span className="nav-icon" aria-hidden="true">{item.icon}</span><span>{item.label}</span>
               </button>
             ))}
@@ -301,17 +365,7 @@ function App() {
         )}
         {tab === "tools" && (
           <div className="tools-page page-stack">
-            <nav className="tools-nav" aria-label="Tools">
-              {toolViews.map((item) => (
-                <button key={item.id} type="button" className={toolsView === item.id ? "tools-nav-item active" : "tools-nav-item"}
-                  aria-pressed={toolsView === item.id} onClick={() => setToolsView(item.id)}>
-                  {item.label}
-                </button>
-              ))}
-            </nav>
-            {toolsView === "calculator" && <Calculator settings={settings} days={data.days} frostDates={frostDates} portionTotal={portionTotal} onUpdateSettings={updateSettings} />}
-            {toolsView === "capacity" && <CapacityOverview settings={settings} />}
-            {toolsView === "backup" && <BackupTools onExport={exportBackup} onImport={importBackup} />}
+            <BackupTools onExport={exportBackup} onImport={importBackup} />
           </div>
         )}
         {tab === "shopping" && <ShoppingList days={data.days} settings={settings} shopping={shopping} frostDates={frostDates} onOpenDay={navigateToDay} />}
@@ -325,6 +379,33 @@ function App() {
           <span>Wijzigingen worden lokaal in deze browser bewaard.</span>
         </footer>
       </main>
+
+      {activeWidget && (
+        <button type="button" className="tool-window-backdrop" aria-label="Hulpmiddel sluiten"
+          onClick={() => closeWidget(activeWidget)} />
+      )}
+      <div className="tool-windows-layer">
+        {openWidgets.filter((id) => !minimizedWidgets.includes(id)).map((id) => (
+          <ToolWindow key={id} id={id} title={
+            id === "calculator" ? "Rekenmachine" : id === "portions" ? "Portiecalculator" : "Bezetting & capaciteit"
+          } active={activeWidget === id} onFocus={() => setActiveWidget(id)}
+            onClose={() => closeWidget(id)} onMinimize={() => minimizeWidget(id)}>
+            {id === "calculator" && <CalculatorWidget />}
+            {id === "portions" && <PortionCalculator settings={settings} days={data.days} frostDates={frostDates}
+              portionTotal={portionTotal} onUpdateSettings={updateSettings} />}
+            {id === "capacity" && <CapacityOverview settings={settings} />}
+          </ToolWindow>
+        ))}
+      </div>
+      {minimizedWidgets.length > 0 && (
+        <div className="minimized-tools-bar" aria-label="Geminimaliseerde hulpmiddelen">
+          {minimizedWidgets.map((id) => (
+            <button type="button" key={id} onClick={() => restoreWidget(id)}>
+              <span aria-hidden="true">▱</span>{id === "calculator" ? "Rekenmachine" : id === "portions" ? "Portiecalculator" : "Capaciteit"}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -690,7 +771,7 @@ function Planning({
   );
 }
 
-function Calculator({
+function PortionCalculator({
   settings, days, frostDates, portionTotal, onUpdateSettings,
 }: {
   settings: AppState["settings"];
