@@ -1390,6 +1390,16 @@ h1 { margin-bottom:8px; font-size:clamp(26px,3vw,36px); font-weight:800; }
 }
 
 
+/* Duidelijke toetsenbordfocus voor de widgetbediening */
+.calculator-key:focus-visible,
+.calculator-vat-button:focus-visible,
+.tools-launcher-menu button:focus-visible,
+.tool-window-actions button:focus-visible,
+.minimized-tools-bar button:focus-visible {
+  outline: 3px solid rgba(32, 139, 104, .3);
+  outline-offset: 2px;
+}
+
 /* Tools als zwevende desktopwidgets en mobiele overlays */
 .tools-launcher-wrap {
   position: relative;
