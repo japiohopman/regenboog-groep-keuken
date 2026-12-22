@@ -4,19 +4,27 @@ De dashboardkaart gebruikt de Weerlive KNMI API v2 voor de actuele meting en de 
 
 ## Configuratie
 
-- Lokaal: kopieer `.env.example` naar `.env.local` en vul `VITE_WEERLIVE_API_KEY` in.
-- GitHub Pages: voeg de sleutel toe als Actions-secret met exact de naam `WEERLIVE_API_KEY`. Dit kan als repository secret onder Settings → Secrets and variables → Actions, of als environment secret in de environment `github-pages`. De Pages-build is aan die environment gekoppeld en geeft de sleutel tijdens de Vite-build door.
+- Lokaal: kopieer `.env.example` naar `.env.local`. De fetchscript leest `VITE_WEERLIVE_API_KEY` en `VITE_WEERLIVE_LOCATION` uit dat bestand.
+- GitHub Pages: stel een Actions-secret in met bij voorkeur de naam `VITE_WEERLIVE_API_KEY`. De workflow accepteert voor bestaande configuraties ook `WEERLIVE_API_KEY`. Voeg het secret toe bij Settings → Secrets and variables → Actions of aan de `github-pages` environment.
+- De sleutel wordt alleen tijdens de GitHub Actions-fetch gebruikt. Hij wordt niet als `VITE_*` in de openbare JavaScript-bundel opgenomen.
 - Locatie: `VITE_WEERLIVE_LOCATION`, standaard Amsterdam.
 
-De sleutel is niet opgenomen in Git. Een `VITE_*`-variabele wordt in de openbare JavaScript-build opgenomen en is dus zichtbaar voor bezoekers. Weerlive documenteert direct JavaScript-gebruik met JSONP. Gebruik de sleutel alleen voor deze koppeling en houd de quota in de gaten.
+## Eén gedeelde aanvraag per uur
 
-## Aanvragen en caching
+GitHub Actions haalt het weer centraal op, maximaal één keer per uur voor alle bezoekers samen. De workflow draait op het hele uur plus 17 minuten. Bij extra commits of handmatige publicaties binnen dat uur hergebruikt de workflow dezelfde Actions-cache en wordt Weerlive niet opnieuw aangeroepen.
 
-De widget ververst automatisch één keer per uur en bewaart de laatste succesvolle respons in `localStorage`. Handmatig verversen heeft een minimale tussenpoos van vijf minuten. Hiermee beperken we onnodige aanvragen; Weerlive hanteert maximaal 300 aanvragen per dag.
+De respons wordt als `public/weather.json` in de Pages-build opgenomen. De browser leest alleen dat kleine statische bestand; pagina herladen, meerdere tabbladen of verschillende bezoekers veroorzaken dus geen nieuwe Weerlive-aanvragen. De knop Vernieuwen haalt alleen de laatst gepubliceerde snapshot op.
+
+De lokale ontwikkelserver voert eerst `npm run weather:fetch` uit. Het fetchscript gebruikt dezelfde uurcache onder `.weather-cache/`; een mislukte aanvraag wordt ook onthouden zodat er geen retry-lus ontstaat. Bij een tijdelijke storing blijft een eerdere succesvolle meting maximaal zes uur beschikbaar.
+
+Weerlive hanteert maximaal 300 dataverzoeken per dag. Met de centrale uurcache blijft het normale verbruik rond 24 verzoeken per dag, plus een eventuele eerste testaanvraag wanneer er nog geen cache bestaat.
+
+## Gegevens en signaleringen
 
 De API levert:
 - `liveweer`: actuele temperatuur, gevoelstemperatuur, wind en KNMI-waarschuwing.
 - `wk_verw`: de komende vijf dagen met minimum-/maximumtemperatuur en neerslagkans.
+- `api`: de resterende en maximale dagverzoeken; de widget toont die statistiek als Weerlive die meestuurt.
 
 Als de minimumtemperatuur in de vijfdaagse verwachting 0°C of lager is, toont de widget een vorstsignaal. Dit is een praktische signalering, geen vervanging voor de officiële KNMI-waarschuwingen.
 

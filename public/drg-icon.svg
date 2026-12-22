@@ -1,16 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg"
-     xmlns:xlink="http://www.w3.org/1999/xlink"
-     viewBox="0 0 1024 1024"
-     role="img"
-     aria-labelledby="title">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
   <title id="title">De Regenboog Groep</title>
-  <rect width="1024" height="1024" fill="#ffffff"/>
-  <svg x="80" y="310" width="864" height="431"
-       viewBox="0 0 1224 610" preserveAspectRatio="xMidYMid meet">
-    <image href="./assets/brand/drg-logo.jpg"
-           xlink:href="./assets/brand/drg-logo.jpg"
-           x="0" y="0" width="1224" height="1080"
-           preserveAspectRatio="none"/>
-  </svg>
+  <defs>
+    <linearGradient id="rainbow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#65c8e8"/>
+      <stop offset="32%" stop-color="#54e58e"/>
+      <stop offset="62%" stop-color="#d5ef35"/>
+      <stop offset="82%" stop-color="#f6a52d"/>
+      <stop offset="100%" stop-color="#e44343"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="104" fill="#ffffff"/>
+  <path d="M66 340a190 190 0 0 1 380 0" fill="none" stroke="#104a80" stroke-width="30" stroke-linecap="round"/>
+  <path d="M116 340a140 140 0 0 1 280 0" fill="none" stroke="url(#rainbow)" stroke-width="27" stroke-linecap="round"/>
+  <path d="M169 340a87 87 0 0 1 174 0" fill="none" stroke="url(#rainbow)" stroke-width="22" stroke-linecap="round"/>
+  <path d="M55 386h402" stroke="#104a80" stroke-width="14" stroke-linecap="round"/>
+  <path d="M76 385v-52h34v52m12 0v-30h28v30m18 0v-66h34v66m17 0v-42h27v42m17 0v-57h34v57m17 0v-34h26v34m17 0v-69h34v69m17 0v-43h29v43" fill="#104a80"/>
 </svg>
