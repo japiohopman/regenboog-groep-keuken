@@ -59,8 +59,8 @@ De onderstaande hoeveelheden zijn de actuele keukeninschatting. Ze zijn een werk
 
 | Ingrediënt | Werkhoeveelheid | Controle / opmerking |
 |---|---:|---|
-| Kikkererwten, **droog** | 1,5 kg | Een nacht weken en apart volledig gaar koken; daarna aan de soep toevoegen. Als je uitgelekte kikkererwten uit blik gebruikt, reken circa 2,8–3 kg uitlekgewicht. |
-| Rode linzen, droog | 1,5 kg | Mag als stevige soep; de soep wordt dikker dan de oorspronkelijke bronverhouding. |
+| Kikkererwten, **droog** | 1,5 kg | Op zaterdag een nacht afgedekt en gekoeld weken; zondag apart volledig gaar koken en daarna aan de soep toevoegen. Als je uitgelekte kikkererwten uit blik gebruikt, reken circa 2,8–3 kg uitlekgewicht. |
+| Rode linzen, droog | 1,5 kg | Mag als stevige soep; de soep wordt dikker dan de oorspronkelijke bronverhouding. Afwegen en spoelen op zaterdag; rode linzen hoeven niet een nacht te weken. |
 | Knoflook | 5 bollen, circa 40 tenen | Prima als duidelijke knoflooksmaak gewenst is. |
 | Tomatenblokjes | 10 liter, 4 blikken | Uitgaande van 4 blikken van 2,5 liter. De hoeveelheid ligt dicht bij de opgeschaalde bronverhouding. |
 | Tomatenpuree (geconcentreerd) | **start met 200–250 g** | 800 g is waarschijnlijk te veel wanneer dit geconcentreerde tomatenpuree is. De bronhoeveelheid opgeschaald naar 110 personen komt uit rond 200 g. Is het passata/gezeefde tomaat, dan geldt deze correctie niet. |
@@ -74,9 +74,9 @@ De onderstaande hoeveelheden zijn de actuele keukeninschatting. Ze zijn een werk
 
 **Turks brood:** bij 35 cm doorsnee en vier stukken per brood levert 1 brood vier porties op. 27 broden = 108 stukken, dus twee tekort. **28 broden = 112 stukken** en is het rekenkundige minimum; **29 broden = 116 stukken** geeft een kleine marge.
 
-**Yoghurt-tahindip:** 10 kg yoghurt is 91 g yoghurt per persoon en is ruim. De eerdere receptopschaling komt voor 110 personen uit op ongeveer 6,8 kg; als royale keukenhoeveelheid zou ik **8 kg** aanhouden. Met de door jou genoemde prijs van € 1,90 per kg kost 8 kg **€ 15,20** en 10 kg **€ 19,00**. De tahinhoeveelheid uit de eerdere opschaling is ongeveer 820 ml (circa 0,8–1 kg, afhankelijk van product). Twee potten kunnen dus genoeg zijn als het potten van ongeveer 500 g zijn; controleer het netto gewicht op de verpakking.
+**Yoghurt-tahindip:** afgesproken werkhoeveelheid is **8 liter yoghurt** voor 110 personen (circa 73 ml p.p.). Bij een rekenprijs van € 1,90 per kg is dat bij benadering **€ 15,20** (controleer of de prijs per kg of per liter op de verpakking staat). De tahinhoeveelheid uit de eerdere opschaling is ongeveer 820 ml. Twee potten zijn waarschijnlijk voldoende als ze circa 500 g per pot bevatten; controleer het netto gewicht.
 
-**Nog te bevestigen voor de definitieve bestelling:** zijn de kikkererwten droog of uit blik, wat is het gewicht van een tahinpot, zijn de bleekselderijen hele bossen, en is de tomatenpuree geconcentreerd of passata? Noteer bij elk product ook de Sligro-verpakking en prijs per verpakking.
+**Nog te bevestigen voor de definitieve bestelling:** wat is het netto gewicht van een tahinpot, zijn de bleekselderijen hele bossen, is de tomatenpuree geconcentreerd of passata, en zijn de kippendijen ontbeend? Noteer bij elk product ook de Sligro-verpakking en prijs per verpakking.
 
 ### Yoghurt-tahindip — basis 82 porties
 
@@ -134,30 +134,46 @@ De onderstaande smaakmakers zijn de rekenkundige opschaling van de bronverhoudin
 
 **Keukennotitie:** de receptbron vermeldt een blik gepelde tomaten, maar geen blikformaat. Controleer dus de inhoud van de verpakking en stuur vooral op de gewenste sausverhouding.
 
-### Moksi alesi — basis 82 porties
+### Moksi alesi — zaterdag 26 december, 82 porties
 
-Basisrecept: [Valle del Sole — Surinaamse Jarpesie Moksi Alesi](https://www.valledelsole.nl/surinaamse-jarpesie-moksi-alesi/). De bron gebruikt gedroogde jarpesie, tomaat, ui en parboiled rijst.
+Basisrecept: [Valle del Sole — Surinaamse Jarpesie Moksi Alesi](https://www.valledelsole.nl/hoofdgerecht/surinaamse-jarpesie-moksi-alesi/). Dat recept gebruikt 100 g gedroogde jarpesie en 400 g parboiled rijst voor 4 personen. Voor de productie houden we jouw eigen keukenmaat aan: **1 kg droge rijst voor 15 personen**.
 
-Voor de rijst gebruiken we hier jouw keukenmaat: **2 kg droge rijst voor 30 personen** = circa 66,7 g per persoon. Dat geeft circa 5,47 kg droge rijst voor 82 porties. De overige ingrediënten zijn op dezelfde verhouding als de bron meegeschaald.
+**Rekencontrole rijst:** 82 / 15 = 5,47 kg droge rijst. Rond af op **5,5 kg gebruiken**. Een zak van 10 kg à € 19 is een prima inkoopverpakking, maar je gebruikt voor deze zaterdag niet de hele zak. De 10 kg zou volgens jouw verhouding ongeveer 150 porties opleveren; 9 kg is ongeveer 135 porties. Dat is ruim boven de 82 eters van zaterdag.
 
-| Ingrediënt | Startberekening voor 82 |
-|---|---:|
-| Parboiled rijst, droog | circa 5,47 kg |
-| Gedroogde jarpesie | 1,37 kg |
-| Tomaten | circa 14 stuks |
-| Uien | circa 14 stuks |
-| Kokosmelk | circa 382 ml |
-| Water | circa 3,4 liter als startpunt |
-| Olie | om ui en tomaat te fruiten |
-| Zout en peper | naar smaak |
-| Madame-jeanette | optioneel, apart houden of heel meekoken |
+| Ingrediënt | Werkhoeveelheid / inkoop | Kosten en opmerking |
+|---|---:|---|
+| Parboiled rijst, droog | 5,5 kg gebruiken; zak 10 kg kopen | Zak € 19,00. Verbruikswaarde van 5,5 kg circa € 10,45; resterende 4,5 kg voorraad. |
+| Gedroogde jarpesie / bonen | 1,5 kg droog | Past bij de receptverhouding (circa 1,37 kg); op vrijdag 25 december laten weken. |
+| Tomaten en ui | nog vast te leggen | Volgens jullie eigen receptuur. |
+| Verse gember | 500 g als inkoopvoorstel | Hoeveelheid nog aan smaak/recept koppelen. |
+| Galangapoeder | 1 verpakking | Verpakkingsgewicht en prijs invullen. |
+| Sereh / citroengras | 1 pak | Verpakkingsgewicht en prijs invullen. |
+| Kokosmelk | voorstel: 2 blikken × 2,9 liter | € 11 per blik, dus € 22 totaal. Let op: de Valle del Sole-basis noemt slechts 2 eetlepels kokosmelk voor 4 personen. Omgerekend is dat circa 0,62 liter voor 82 personen. Gebruik dus niet automatisch alle 5,8 liter in de rijst; test de vochtverhouding in de ketel. |
+| Water | aanvullen op kooktechniek | De kleine-receptverhouding is alleen een startpunt voor grote ketels. |
+| Olie, zout, peper en peper | naar smaak | Madame-jeanette eventueel heel meekoken en apart houden bij uitgifte. |
 
-**Bereiding**
-1. Week de jarpesie een nacht. Spoel en kook de bonen de volgende dag voor tot ze bijna beetgaar zijn.
-2. Fruit ui en tomaat in olie.
-3. Voeg de rijst en voorgekookte bonen toe. Meng met kokosmelk en een starthoeveelheid water.
-4. Gaar afgedekt tot rijst en bonen goed zijn. Controleer de vochtopname per ketel; de waterhoeveelheid uit het kleine recept is een startverhouding en kan bij grootkeukenmateriaal bijstelling vragen.
-5. Laat nagaren en controleer zout, peper en structuur.
+**Mise-en-place:** vrijdag 25 december 1,5 kg droge jarpesie afwegen, wassen en afgedekt in de koelkast een nacht laten weken. Zaterdag afgieten, afspoelen en gaar koken tot bijna beetgaar voordat de rijst erbij gaat.
+
+### Kip ketjap en groenten — zaterdag 26 december, 82 porties
+
+| Product | Werkhoeveelheid / inkoop | Kosten |
+|---|---:|---:|
+| Kippendijen | richtdoel 10 kg rauw; veilige inkoop bij pakken van 3 kg: 4 pakken = 12 kg | 4 × € 10,90 = **€ 43,60** |
+| Alternatief kippendijen | 3 pakken = 9 kg | € 32,70; iets onder het richtdoel van 10 kg |
+| Chinese kool | 18 stuks | **€ 51,00** totaal volgens jouw prijs |
+| Sperziebonen diepvries | 2 zakken × 5 kg = 10 kg | **€ 15,00** |
+| Gember vers | 500 g | prijs nog invullen |
+| Galangapoeder | 1 pak | prijs nog invullen |
+| Sereh | 1 pak | prijs nog invullen |
+| Tomaten, ui en knoflook voor de kip | nog exact afwegen | Hoeveelheid en prijs nog invullen |
+
+**Kipcontrole:** 10 kg rauw is circa 122 g per persoon; 12 kg is circa 146 g per persoon. Omdat dijen tijdens bereiding slinken, is 12 kg de veilige koopkeuze wanneer je rond 100 g bereide kip per persoon wilt overhouden. Een USDA-opbrengsttabel noemt voor de daar beschreven gestoofde kippendij ongeveer 72% bereid rendement; de werkelijke opbrengst hangt af van bot/vel en het exacte product. Bij 12 kg geeft 72% als rekenvoorbeeld circa 8,6 kg bereid product (ongeveer 105 g p.p.). [USDA/FAO yield table](https://www.fao.org/uploads/media/USDA_handbook_no8_02.pdf#page=39). Controleer dus of de Sligro-dijen ontbeend zijn en gebruik de eerste productie om de echte opbrengst vast te leggen.
+
+**Groentencontrole:** 10 kg sperziebonen is circa 122 g rauw per persoon. Met Chinese kool kom je op een royale groenteportie. Je richtgetal is ongeveer 21 kg groente totaal; weeg de 18 kolen (koppen verschillen in formaat) en tel daar de 10 kg bonen bij op. De opgegeven inkoopkosten voor kool en bonen zijn samen **€ 66,00**.
+
+**Bekende inkoopkosten zaterdag:** rijstzak € 19,00 + kokosmelk € 22,00 + kip (12 kg) € 43,60 + Chinese kool € 51,00 + sperziebonen € 15,00 = **€ 150,60**. Dit is een voorlopig kassabedrag voor de genoemde verpakkingen, exclusief nog niet geprijsde kruiden, tomaat, ui, knoflook en jarpesie. Het is niet hetzelfde als de verbruikskosten: van de rijst blijft bijvoorbeeld circa 4,5 kg over.
+
+
 
 ---
 
