@@ -2,7 +2,7 @@
 
 ## Periode
 
-De startplanning loopt van vrijdag 25 december 2026 tot en met maandag 4 januari 2027 (11 kookdagen).
+De winteropvang loopt jaarlijks van **1 december t/m 31 maart**. De opvang sluit op **1 april**; die datum is de exclusieve eindgrens van de planning. De eerste ingevulde voorbeeldmenu's lopen van vrijdag 25 december 2026 t/m maandag 4 januari 2027. De planner bevat de volledige opvangperiode en kan ook andere start- en sluitingsdatums aan.
 
 ## Bezetting en productiemarge
 
