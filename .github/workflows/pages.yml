@@ -28,6 +28,9 @@ jobs:
         run: npm install --no-audit --no-fund
       - name: Build app
         run: npm run build
+        env:
+          VITE_WEERLIVE_API_KEY: ${{ secrets.WEERLIVE_API_KEY }}
+          VITE_WEERLIVE_LOCATION: Amsterdam
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload Pages artifact

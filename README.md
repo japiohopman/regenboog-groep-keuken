@@ -54,6 +54,19 @@ Bij elke push naar `main` en bij pull requests voert GitHub Actions een TypeScri
 
 Zie [Architectuur](docs/architecture.md), [Keukenregels en rekenmodel](docs/keukenregels.md) en [recepten kerstperiode](docs/recepten-kerstperiode.md).
 
+## Weer in de planner
+
+Het dashboard kan actuele KNMI-gegevens en de 5-daagse verwachting voor Amsterdam tonen via [Weerlive.nl](https://weerlive.nl/delen.php). De weersymbolen komen van [Meteocons](https://github.com/basmilius/meteocons) (MIT-licentie).
+
+### API instellen
+
+1. Kopieer .env.example naar .env.local en vul lokaal je Weerlive API-key in.
+2. Voor GitHub Pages: voeg in **Settings → Secrets and variables → Actions** een repository secret toe met de naam WEERLIVE_API_KEY.
+3. Voer daarna opnieuw een push uit of start de Pages-workflow opnieuw.
+
+De planner bewaart het weerbericht één uur in de browser en ververst daarna automatisch. Weerlive staat maximaal 300 aanvragen per dag toe.
+
+**Let op:** Vite neemt alle VITE_-waarden op in de browserbuild. De API-key is dus terug te vinden door bezoekers van de openbare planner, ook wanneer deze als GitHub Actions secret is opgeslagen. Weerlive ondersteunt JavaScript/JSONP-gebruik; gebruik deze sleutel daarom alleen voor deze weerkoppeling. Voor echte afscherming kan later een kleine server-side proxy worden toegevoegd.
 ## Bewaren van gegevens
 
 De eerste versie bewaart wijzigingen lokaal in de browser. Gebruik **Export** regelmatig om een JSON-back-up te maken. Browsergegevens worden niet automatisch gedeeld tussen apparaten en worden niet centraal opgeslagen.

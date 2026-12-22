@@ -12,6 +12,7 @@ import {
   shoppingTotals,
 } from "./lib/calculations";
 import type { AppState, DailyPlan, Ingredient, IngredientScope } from "./types";
+import WeatherWidget from "./components/WeatherWidget";
 
 type Tab = "dashboard" | "planning" | "calculator" | "shopping" | "prep";
 const STORAGE_KEY = "regenbooggroep-keukenplanner-v1";
@@ -264,6 +265,8 @@ function Dashboard({
         </div>
         <div className="welcome-stamp" aria-hidden="true"><span>11</span><small>dagen</small><i>✳</i></div>
       </section>
+
+      <WeatherWidget />
 
       <section className="metric-grid">
         <Metric label="Porties in hele periode" value={totalPeriodPortions.toLocaleString("nl-NL")} detail="inclusief zaterdagen zonder aparte groep" />
