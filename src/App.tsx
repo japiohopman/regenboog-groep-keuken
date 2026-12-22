@@ -77,7 +77,7 @@ function defaultPlanningPeriod(settings: AppState["settings"]): PlanningPeriod {
     startDate: "2026-12-01",
     endDate: "2027-04-01",
     status: "active",
-    settings: { ...initialSettings, portions: { ...initialSettings.portions } },
+    settings: { ...settings, portions: { ...settings.portions } },
   };
 }
 
@@ -382,7 +382,7 @@ function App() {
       status: "active",
       settings: input.copySettings
         ? { ...sourcePeriod.settings, portions: { ...sourcePeriod.settings.portions } }
-        : { ...settings, portions: { ...settings.portions } },
+        : { ...initialSettings, portions: { ...initialSettings.portions } },
     };
     const sourceByWeekday = new Map<string, DailyPlan[]>();
     sourceDays.filter((day) => day.menu !== "Nog in te vullen").forEach((day) => {
