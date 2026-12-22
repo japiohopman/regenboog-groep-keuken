@@ -286,6 +286,7 @@ function App() {
         )}
         {tab === "planning" && (
           <Planning days={data.days} settings={settings} frostDates={frostDates}
+            weatherSnapshot={weatherState.snapshot}
             calendarDate={plannerDate} onCalendarDateChange={setPlannerDate}
             onSelect={selectPlannedDay} onUpdate={updateDay}
             newIngredient={newIngredient} setNewIngredient={setNewIngredient} onAddIngredient={addIngredient}
