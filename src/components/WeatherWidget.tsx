@@ -2,13 +2,11 @@ import WeatherIcon from "./WeatherIcon";
 import type { WeatherClientState } from "../lib/weather";
 import { dateKey, parseForecastDate } from "../lib/weather";
 
-function formatTime(value: string | null | undefined): string {
-  if (!value) return "Nog niet bijgewerkt";
+function formatTime(value: string | null | undefined): string | null {
+  if (!value) return null;
   const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "Nog niet bijgewerkt";
-  return date.toLocaleString("nl-NL", {
-    day: "numeric",
-    month: "short",
+  if (Number.isNaN(date.getTime())) return null;
+  return date.toLocaleTimeString("nl-NL", {
     hour: "2-digit",
     minute: "2-digit",
   });
@@ -19,12 +17,11 @@ function temperature(value: number | string | undefined): string {
   return Number.isFinite(parsed) ? `${Math.round(parsed)}°` : "—";
 }
 
-function getWeekDates(from: Date): Date[] {
-  const start = new Date(from.getFullYear(), from.getMonth(), from.getDate(), 12);
-  const daysUntilSunday = (7 - start.getDay()) % 7;
-  return Array.from({ length: daysUntilSunday + 1 }, (_, index) => {
-    const day = new Date(start);
-    day.setDate(start.getDate() + index);
+function getNextFiveDays(from: Date): Date[] {
+  const today = new Date(from.getFullYear(), from.getMonth(), from.getDate(), 12);
+  return Array.from({ length: 5 }, (_, index) => {
+    const day = new Date(today);
+    day.setDate(today.getDate() + index);
     return day;
   });
 }
@@ -34,7 +31,7 @@ export default function WeatherWidget({
 }: {
   weatherState: WeatherClientState;
 }) {
-  const { snapshot, loading, error, refresh } = weatherState;
+  const { snapshot } = weatherState;
   const location = snapshot?.location ?? "Amsterdam";
   const weather = snapshot?.data ?? null;
   const live = weather?.liveweer?.[0];
@@ -46,71 +43,73 @@ export default function WeatherWidget({
     }),
   );
   const todayKey = dateKey(new Date());
-  const weekDates = getWeekDates(new Date());
-  const statusMessage = snapshot?.status === "missing-key"
-    ? "Weerbericht wacht op de eerste geldige Weerlive-snapshot."
-    : snapshot?.status === "quota-exhausted"
-      ? "Daglimiet bereikt; de laatst beschikbare verwachting blijft staan."
-      : snapshot?.status === "stale"
-        ? "Laatste bekende verwachting; verversen is tijdelijk niet gelukt."
-        : error || (loading ? "Weerverwachting ophalen…" : "Weerverwachting nog niet beschikbaar.");
+  const forecastDays = getNextFiveDays(new Date());
+  const updatedAt = formatTime(snapshot?.generatedAt);
 
   return (
     <section className="weather-panel weather-header-panel" aria-label={`Weersverwachting voor ${location}`}>
       <div className="weather-panel-head">
         <div className="weather-heading-copy">
           <p className="eyebrow">WEER · {location}</p>
-          <span className="weather-updated">{formatTime(snapshot?.generatedAt)}</span>
+          {updatedAt && <span className="weather-updated">Bijgewerkt {updatedAt}</span>}
         </div>
-        <div className="weather-panel-actions">
-          {Number(live?.alarm) === 1 && (
-            <span className="weather-strip-alert" title={live?.ltekst && live.ltekst !== "-" ? live.ltekst : "KNMI-waarschuwing actief"}>
-              KNMI-waarschuwing
-            </span>
-          )}
-          <button
-            className="weather-refresh"
-            type="button"
-            onClick={() => void refresh()}
-            disabled={loading}
-            title="Haal de laatst gepubliceerde weergegevens op"
-            aria-label="Weerverwachting vernieuwen"
+        {Number(live?.alarm) === 1 && (
+          <span
+            className="weather-strip-alert"
+            title={live?.ltekst && live.ltekst !== "-" ? live.ltekst : "KNMI-waarschuwing actief"}
           >
-            ↻ <span>Vernieuwen</span>
-          </button>
-        </div>
+            KNMI-waarschuwing
+          </span>
+        )}
       </div>
 
-      <div className="weather-forecast weather-header-forecast" aria-label="Verwachting vanaf vandaag tot en met zondag">
-        {weekDates.map((dayDate) => {
+      <div className="weather-forecast weather-header-forecast" aria-label="Weersverwachting voor vandaag en de vier dagen hierna">
+        {forecastDays.map((dayDate) => {
           const key = dateKey(dayDate);
           const forecast = forecastsByDate.get(key);
           const isToday = key === todayKey;
           const minimum = Number(forecast?.min_temp);
-          const hasFrost = Number.isFinite(minimum) && minimum <= 0;
+          const hasFrost = Boolean(forecast) && Number.isFinite(minimum) && minimum <= 0;
           const condition = isToday ? (live?.image ?? forecast?.image) : forecast?.image;
+          const currentTemperature = isToday && live?.temp !== undefined && live.temp !== ""
+            ? temperature(live.temp)
+            : null;
+          const dayLabel = isToday
+            ? "Vandaag"
+            : dayDate.toLocaleDateString("nl-NL", { weekday: "short", day: "numeric" });
+
           return (
-            <div className={`weather-forecast-day weather-strip-day${isToday ? " is-today" : ""}${hasFrost ? " has-frost" : ""}`} key={key}>
-              <span>{isToday ? "Vandaag" : dayDate.toLocaleDateString("nl-NL", { weekday: "short", day: "numeric" })}</span>
-              {condition ? <WeatherIcon condition={condition} size={32} /> : <i className="weather-no-icon">—</i>}
-              <strong>{forecast ? temperature(forecast.max_temp) : "—"} <small>{forecast ? temperature(forecast.min_temp) : "—"}</small></strong>
-              <small className="weather-rain">
-                {forecast ? `Regen ${forecast.neersl_perc_dag ?? 0}%` : "Nog geen verwachting"}
-                {isToday && live?.temp !== undefined && live.temp !== "" ? ` · Nu ${temperature(live.temp)}` : ""}
-              </small>
-              {hasFrost && <b className="weather-frost-marker" title="Minimumtemperatuur 0°C of lager">❄</b>}
+            <div
+              className={`weather-forecast-day weather-strip-day${isToday ? " is-today" : ""}${hasFrost ? " has-frost" : ""}`}
+              key={key}
+              aria-label={`${dayLabel}, ${forecast ? `maximum ${temperature(forecast.max_temp)}, minimum ${temperature(forecast.min_temp)}` : "geen temperatuurverwachting beschikbaar"}`}
+            >
+              {condition
+                ? <WeatherIcon className="weather-strip-icon" condition={condition} size={isToday ? 64 : 48} />
+                : <span className="weather-no-icon" aria-hidden="true">—</span>}
+              <div className="weather-strip-copy">
+                <span className="weather-strip-day-label">{dayLabel}</span>
+                {forecast ? (
+                  <div className="weather-strip-temperatures">
+                    <strong>{temperature(forecast.max_temp)}</strong>
+                    <small>{temperature(forecast.min_temp)}</small>
+                  </div>
+                ) : (
+                  <strong className="weather-strip-no-data">{currentTemperature ?? "—"}</strong>
+                )}
+                {forecast && (
+                  <small className="weather-rain">Regen {forecast.neersl_perc_dag ?? 0}%</small>
+                )}
+                {currentTemperature && forecast && (
+                  <small className="weather-strip-current">Nu {currentTemperature}</small>
+                )}
+              </div>
+              {hasFrost && (
+                <b className="weather-frost-marker" title="Minimumtemperatuur 0°C of lager" aria-label="Vorst verwacht">❄</b>
+              )}
             </div>
           );
         })}
-      </div>
-
-      {(!weather || snapshot?.status !== "ok") && (
-        <div className="weather-message weather-header-message" role="status">{statusMessage}</div>
-      )}
-      <div className="weather-credit">
-        Weer via <a href="https://weerlive.nl/delen.php" target="_blank" rel="noreferrer">Weerlive</a>
-        {" · Iconen "}
-        <a href="https://github.com/basmilius/meteocons" target="_blank" rel="noreferrer">Meteocons</a>
       </div>
     </section>
   );
