@@ -38,11 +38,11 @@ jobs:
             echo "Weerlive API key is configured."
           fi
         env:
-          VITE_WEERLIVE_API_KEY: ${{ secrets.WEERLIVE_API_KEY }}
+          VITE_WEERLIVE_API_KEY: ${{ secrets.VITE_WEERLIVE_API_KEY || secrets.WEERLIVE_API_KEY }}
       - name: Build app
         run: npm run build
         env:
-          VITE_WEERLIVE_API_KEY: ${{ secrets.WEERLIVE_API_KEY }}
+          VITE_WEERLIVE_API_KEY: ${{ secrets.VITE_WEERLIVE_API_KEY || secrets.WEERLIVE_API_KEY }}
           VITE_WEERLIVE_LOCATION: Amsterdam
       - name: Configure Pages
         uses: actions/configure-pages@v5
