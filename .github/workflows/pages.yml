@@ -35,7 +35,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .weather-cache/weather.json
-          key: weather-snapshot-${{ github.run_id }}
+          key: weather-snapshot-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: |
             weather-snapshot-
       - name: Build app and refresh shared weather snapshot when due
