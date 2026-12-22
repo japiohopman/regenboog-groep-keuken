@@ -4,8 +4,8 @@ on:
   push:
     branches: [main]
   schedule:
-    # Eén centrale weerupdate per uur; 17 minuten na het hele uur.
-    - cron: "17 * * * *"
+    # Vier automatische Weerlive-updates per dag (UTC); de quota-beveiliging blijft actief.
+    - cron: "17 5,10,15,20 * * *"
   workflow_dispatch:
 
 permissions:

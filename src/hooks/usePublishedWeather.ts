@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import type { PublishedWeather, WeatherClientState } from "../lib/weather";
 
-const CLIENT_CACHE_DURATION = 5 * 60 * 1000;
+const CLIENT_CACHE_DURATION = 15 * 60 * 1000;
 const LOCATION = (import.meta.env.VITE_WEERLIVE_LOCATION ?? "Amsterdam").trim() || "Amsterdam";
 const CACHE_KEY = `regenbooggroep-published-weather-${LOCATION.toLowerCase()}`;
 const SNAPSHOT_URL = `${import.meta.env.BASE_URL}weather.json`;
