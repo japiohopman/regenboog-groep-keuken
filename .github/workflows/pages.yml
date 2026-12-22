@@ -31,9 +31,6 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Prepare hourly weather cache key
-        id: weather-cache-key
-        run: echo "hour=$(date -u +'%Y%m%d%H')" >> "$GITHUB_OUTPUT"
       - name: Restore shared Weerlive snapshot
         uses: actions/cache@v4
         with:
@@ -41,13 +38,12 @@ jobs:
           key: weather-snapshot-${{ github.run_id }}
           restore-keys: |
             weather-snapshot-
-      - name: Fetch shared weather snapshot when due
-        run: npm run weather:fetch
+      - name: Build app and refresh shared weather snapshot when due
+        run: npm run build
         env:
           WEERLIVE_API_KEY: ${{ secrets.VITE_WEERLIVE_API_KEY || secrets.WEERLIVE_API_KEY }}
           WEERLIVE_LOCATION: Amsterdam
-      - name: Build app
-        run: npm run build
+          VITE_WEERLIVE_LOCATION: Amsterdam
       - name: Configure Pages
         uses: actions/configure-pages@v5
       - name: Upload Pages artifact
