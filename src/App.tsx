@@ -14,6 +14,8 @@ import {
 import type { AppState, DailyPlan, Ingredient, IngredientScope, PlanningPeriod } from "./types";
 import PlanningPeriodManager from "./components/PlanningPeriodManager";
 import type { CreatePlanningPeriodInput } from "./components/PlanningPeriodManager";
+import CustomIcon from "./components/CustomIcon";
+import { getShoppingCategoryIcon, SHOPPING_CATEGORY_SUGGESTIONS } from "./lib/shoppingCategories";
 import WeatherWidget from "./components/WeatherWidget";
 import CalculatorWidget from "./components/CalculatorWidget";
 import ToolWindow from "./components/ToolWindow";
@@ -1033,7 +1035,10 @@ function Planning({
                 )}
                 <form className="ingredient-form" onSubmit={onAddIngredient}>
                   <input className="text-input" aria-label="Ingrediëntnaam" placeholder="Ingrediënt (bijv. kipdijfilet)" value={newIngredient.name} onChange={(event) => setNewIngredient((current) => ({ ...current, name: event.target.value }))} />
-                  <input className="text-input" aria-label="Categorie" placeholder="Categorie" value={newIngredient.category} onChange={(event) => setNewIngredient((current) => ({ ...current, category: event.target.value }))} />
+                  <input className="text-input" aria-label="Categorie" placeholder="Categorie" list="shopping-category-suggestions" value={newIngredient.category} onChange={(event) => setNewIngredient((current) => ({ ...current, category: event.target.value }))} />
+                  <datalist id="shopping-category-suggestions">
+                    {SHOPPING_CATEGORY_SUGGESTIONS.map((category) => <option value={category} key={category} />)}
+                  </datalist>
                   <input className="text-input grams-input" aria-label="Gram per persoon" type="number" min="0" placeholder="g p.p." value={newIngredient.gramsPerPerson || ""} onChange={(event) => setNewIngredient((current) => ({ ...current, gramsPerPerson: Number(event.target.value) || 0 }))} />
                   <select className="text-input" aria-label="Groep" value={newIngredient.scope} onChange={(event) => setNewIngredient((current) => ({ ...current, scope: event.target.value as IngredientScope }))}>
                     <option value="regular">Regulier</option><option value="separate">Apart</option><option value="everyone">Iedereen</option>
@@ -1256,7 +1261,14 @@ function ShoppingList({
             <div className="shopping-head"><span>Ingrediënt</span><span>Categorie</span><span>Benodigd</span><span>Dagen</span></div>
             {rows.map((item) => (
               <div className="shopping-row" key={item.key}>
-                <strong>{item.name}</strong><span>{item.category}</span><b>{kgLabel(item.grams)}</b>
+                <strong>{item.name}</strong>
+                <div className="shopping-category-cell">
+                  {getShoppingCategoryIcon(item.category) ? (
+                    <CustomIcon name={getShoppingCategoryIcon(item.category)!} size={30} />
+                  ) : null}
+                  <span>{item.category || "Overig"}</span>
+                </div>
+                <b>{kgLabel(item.grams)}</b>
                 <small>{item.dates.map((date) => new Date(date + "T12:00:00").toLocaleDateString("nl-NL", { day: "numeric", month: "short" })).join(", ")}</small>
               </div>
             ))}

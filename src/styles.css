@@ -1794,3 +1794,37 @@ h1 { margin-bottom:8px; font-size:clamp(26px,3vw,36px); font-weight:800; }
   .planning-period-actions { justify-content: stretch; }
   .planning-period-actions .button { flex: 1; }
 }
+
+
+/* Eigen categorie-iconen in de bestellijst */
+.custom-icon {
+  display: block;
+  flex: 0 0 auto;
+  object-fit: contain;
+}
+.shopping-category-cell {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.shopping-category-cell .custom-icon {
+  width: 30px;
+  height: 30px;
+}
+.shopping-category-cell span {
+  min-width: 0;
+  color: #7d8a81;
+}
+@media (max-width: 650px) {
+  .shopping-row .shopping-category-cell {
+    grid-column: 1;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .shopping-category-cell .custom-icon {
+    width: 26px;
+    height: 26px;
+  }
+}

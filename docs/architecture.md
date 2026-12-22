@@ -10,6 +10,8 @@ De eerste release is een client-side webapp: React + TypeScript + Vite. Er is ge
 - \`src/types.ts\`: gedeelde datamodellen voor dagen, portie-instellingen, ingrediënten en taken.
 - \`src/data/initialPlan.ts\`: voorbeeldmenu's voor de eerste dagen van de winteropvang.
 - \`src/components/PlanningPeriodManager.tsx\`: beheren, aanmaken en archiveren van seizoensbrede planningsperioden.
+- \`src/components/CustomIcon.tsx\` en \`src/lib/shoppingCategories.ts\`: centrale SVG-weergave en koppeling van inkoopcategorieën aan iconen.
+- \`public/assets/icons/custom/\`: eigen, vervangbare SVG-iconen voor de interface en bestellijst.
 - \`src/lib/calculations.ts\`: pure rekenfuncties voor bezetting, porties, rijst en gecombineerde inkoop.
 - \`src/styles.css\`: responsive vormgeving voor desktop en mobiel.
 
