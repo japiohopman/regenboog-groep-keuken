@@ -508,7 +508,9 @@ function Planning({
   const [calendarView, setCalendarView] = useState<PlannerView>("day");
 
   function goToToday() {
-    onCalendarDateChange(dateKey(new Date()));
+    const today = dateKey(new Date());
+    onCalendarDateChange(today);
+    if (days.some((day) => day.date === today)) onSelect(today);
   }
 
   const todayKey = dateKey(new Date());
@@ -564,8 +566,9 @@ function Planning({
           ) : calendarView === "week" ? (
             <>
               <div className="section-heading"><h3>Weekoverzicht</h3><span className="count-badge">{weekDates.length} dagen</span></div>
-              <div className="week-calendar-grid">
-                {weekDates.map((date) => {
+              <div className="calendar-scroll">
+                <div className="week-calendar-grid">
+                {weekDates.map((date) => {}
                   const day = days.find((item) => item.date === date);
                   const parsed = new Date(date + "T12:00:00");
                   return (
@@ -579,11 +582,13 @@ function Planning({
                     </button>
                   );
                 })}
+                </div>
               </div>
             </>
           ) : (
             <>
               <div className="section-heading"><h3>Maandoverzicht</h3><span className="count-badge">{days.filter((day) => new Date(day.date + "T12:00:00").getMonth() === monthNumber).length} geplande dagen</span></div>
+              <div className="calendar-scroll">
               <div className="month-calendar-weekdays">
                 {["ma", "di", "wo", "do", "vr", "za", "zo"].map((day) => <span key={day}>{day}</span>)}
               </div>
@@ -602,6 +607,7 @@ function Planning({
                     </button>
                   );
                 })}
+              </div>
               </div>
             </>
           )}
