@@ -15,7 +15,7 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -38,7 +38,7 @@ jobs:
         uses: actions/cache@v4
         with:
           path: .weather-cache/weather.json
-          key: weather-snapshot-${{ steps.weather-cache-key.outputs.hour }}
+          key: weather-snapshot-${{ github.run_id }}
           restore-keys: |
             weather-snapshot-
       - name: Fetch shared weather snapshot when due
