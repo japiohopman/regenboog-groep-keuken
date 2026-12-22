@@ -16,6 +16,10 @@ concurrency:
 
 jobs:
   build:
+    # Also attach the build job to this environment so its environment-scoped
+    # WEERLIVE_API_KEY secret is available while Vite creates the public bundle.
+    environment:
+      name: github-pages
     runs-on: ubuntu-latest
     steps:
       - name: Check out repository
@@ -26,6 +30,15 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Verify Weerlive configuration
+        run: |
+          if [ -z "$VITE_WEERLIVE_API_KEY" ]; then
+            echo "::error::WEERLIVE_API_KEY is missing. Add it as a repository Actions secret or as a github-pages environment secret."
+            exit 1
+          fi
+          echo "Weerlive API key is configured."
+        env:
+          VITE_WEERLIVE_API_KEY: ${{ secrets.WEERLIVE_API_KEY }}
       - name: Build app
         run: npm run build
         env:
