@@ -33,7 +33,7 @@ interface WeatherResponse {
   wk_verw?: DailyForecast[];
   api?: WeatherQuota[];
 }
-type PublishedStatus = "ok" | "stale" | "missing-key" | "error";
+type PublishedStatus = "ok" | "stale" | "quota-exhausted" | "missing-key" | "error";
 interface PublishedWeather {
   status: PublishedStatus;
   generatedAt: string | null;
@@ -46,7 +46,7 @@ interface ClientCache {
   savedAt: number;
   snapshot: PublishedWeather;
 }
-type WeatherStatus = "loading" | "ready" | "stale" | "error" | "missing-key";
+type WeatherStatus = "loading" | "ready" | "stale" | "quota-exhausted" | "error" | "missing-key";
 
 const CLIENT_CACHE_DURATION = 5 * 60 * 1000;
 const inFlightSnapshots = new Map<string, Promise<PublishedWeather>>();
@@ -154,8 +154,9 @@ export default function WeatherWidget() {
   const [snapshot, setSnapshot] = useState<PublishedWeather | null>(initialCache?.snapshot ?? null);
   const [status, setStatus] = useState<WeatherStatus>(
     initialCache?.snapshot?.status === "missing-key" ? "missing-key" :
-      initialCache?.snapshot?.status === "stale" ? "stale" :
-        initialCache?.snapshot?.data?.liveweer?.length ? "ready" : "loading",
+      initialCache?.snapshot?.status === "quota-exhausted" ? "quota-exhausted" :
+        initialCache?.snapshot?.status === "stale" ? "stale" :
+          initialCache?.snapshot?.data?.liveweer?.length ? "ready" : "loading",
   );
   const [error, setError] = useState(initialCache?.snapshot?.error ?? "");
 
@@ -165,8 +166,9 @@ export default function WeatherWidget() {
       setSnapshot(cached.snapshot);
       setStatus(
         cached.snapshot.status === "missing-key" ? "missing-key" :
-          cached.snapshot.status === "stale" ? "stale" :
-            cached.snapshot.data?.liveweer?.length ? "ready" : "error",
+          cached.snapshot.status === "quota-exhausted" ? "quota-exhausted" :
+            cached.snapshot.status === "stale" ? "stale" :
+              cached.snapshot.data?.liveweer?.length ? "ready" : "error",
       );
       setError(cached.snapshot.error ?? "");
       return;
@@ -180,8 +182,9 @@ export default function WeatherWidget() {
       storeClientCache(cacheKey, next);
       setStatus(
         next.status === "missing-key" ? "missing-key" :
-          next.status === "stale" ? "stale" :
-            next.data?.liveweer?.length ? "ready" : "error",
+          next.status === "quota-exhausted" ? "quota-exhausted" :
+            next.status === "stale" ? "stale" :
+              next.data?.liveweer?.length ? "ready" : "error",
       );
       setError(next.error ?? "");
     } catch (requestError) {
@@ -251,6 +254,12 @@ export default function WeatherWidget() {
           <p>{error || "De automatische update is niet gelukt."} {live ? "We tonen de laatst succesvol opgehaalde meting." : ""}</p>
         </div>
       )}
+      {(status === "quota-exhausted" || (quota?.rest_verz !== undefined && Number(quota.rest_verz) <= 0)) && (
+        <div className="weather-message">
+          <strong>Daglimiet Weerlive bereikt</strong>
+          <p>Weerlive meldt geen resterende aanvragen voor vandaag. De laatste meting blijft beschikbaar; de planner probeert morgen automatisch opnieuw.</p>
+        </div>
+      )}
       {!live && status === "loading" && (
         <div className="weather-loading" role="status">
           Gepubliceerde weergegevens ophalen…
@@ -310,7 +319,7 @@ export default function WeatherWidget() {
       <div className="weather-credit">
         Weergegevens via <a href="https://weerlive.nl/delen.php" target="_blank" rel="noreferrer">Weerlive.nl</a> · Iconen <a href="https://github.com/basmilius/meteocons" target="_blank" rel="noreferrer">Meteocons</a>
         {quota?.rest_verz !== undefined && quota.max_verz !== undefined && (
-          <span> · {quota.rest_verz} van {quota.max_verz} API-aanvragen over vandaag</span>
+          <span> · Nog {quota.rest_verz} van {quota.max_verz} API-aanvragen beschikbaar vandaag</span>
         )}
       </div>
     </section>

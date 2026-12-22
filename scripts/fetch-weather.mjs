@@ -27,6 +27,17 @@ async function publishSnapshot(snapshot) {
   await writeFile(publicFile, json, "utf8");
 }
 
+function amsterdamDayKey(timestamp) {
+  const date = new Date(timestamp);
+  if (Number.isNaN(date.getTime())) return null;
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Amsterdam",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(date);
+}
+
 function hasRecentData(snapshot) {
   const generatedAt = Date.parse(snapshot?.generatedAt ?? "");
   return Boolean(
@@ -38,8 +49,29 @@ function hasRecentData(snapshot) {
 }
 
 const previous = await readPreviousSnapshot();
+const todayKey = amsterdamDayKey(now);
+const previousGeneratedAt = Date.parse(previous?.generatedAt ?? "");
 const previousAttempt = Date.parse(previous?.lastAttemptAt ?? "");
+const previousAttemptDay = amsterdamDayKey(previousAttempt);
+const remainingRequests = Number(previous?.data?.api?.[0]?.rest_verz);
+const quotaIsExhaustedToday =
+  previous?.location?.toLowerCase() === location.toLowerCase() &&
+  Number.isFinite(remainingRequests) &&
+  remainingRequests <= 0 &&
+  amsterdamDayKey(previousGeneratedAt) === todayKey;
+
+if (quotaIsExhaustedToday) {
+  await publishSnapshot({
+    ...previous,
+    status: "quota-exhausted",
+    error: "daily_quota_exhausted"
+  });
+  console.log("Weerlive daily quota is exhausted. No more API requests will be sent until tomorrow.");
+  process.exit(0);
+}
+
 const hasRecentAttempt = previous?.location?.toLowerCase() === location.toLowerCase() &&
+  previousAttemptDay === todayKey &&
   Number.isFinite(previousAttempt) &&
   previousAttempt > 0 &&
   now - previousAttempt < CACHE_DURATION_MS;

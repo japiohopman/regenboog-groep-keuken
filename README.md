@@ -66,7 +66,7 @@ Het dashboard toont actuele KNMI-gegevens en de 5-daagse verwachting voor Amster
 
 De weerupdate wordt centraal maximaal één keer per uur uitgevoerd voor alle bezoekers samen. Extra commits, herladen, meerdere tabbladen of verschillende apparaten maken geen extra Weerlive-aanvragen. De browser leest alleen het gepubliceerde JSON-bestand; de API-key komt niet in de openbare JavaScript-bundel terecht. Mislukte pogingen worden ook een uur gecachet en een eerdere meting blijft bij een tijdelijke storing maximaal zes uur beschikbaar.
 
-Weerlive staat maximaal 300 aanvragen per dag toe. De centrale cache beperkt het normale gebruik tot ongeveer 24 aanvragen per dag.
+Weerlive staat maximaal 300 aanvragen per dag toe. De centrale cache beperkt het normale gebruik tot ongeveer 24 aanvragen per dag en stopt automatisch met aanvragen zodra de API meldt dat er geen resterend dagquotum is.
 
 ## Bewaren van gegevens
 

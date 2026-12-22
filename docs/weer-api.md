@@ -17,7 +17,7 @@ De respons wordt als `public/weather.json` in de Pages-build opgenomen. De brows
 
 De lokale ontwikkelserver voert eerst `npm run weather:fetch` uit. Het fetchscript gebruikt dezelfde uurcache onder `.weather-cache/`; een mislukte aanvraag wordt ook onthouden zodat er geen retry-lus ontstaat. Bij een tijdelijke storing blijft een eerdere succesvolle meting maximaal zes uur beschikbaar.
 
-Weerlive hanteert maximaal 300 dataverzoeken per dag. Met de centrale uurcache blijft het normale verbruik rond 24 verzoeken per dag, plus een eventuele eerste testaanvraag wanneer er nog geen cache bestaat.
+Weerlive hanteert maximaal 300 dataverzoeken per dag. Met de centrale uurcache blijft het normale verbruik rond 24 verzoeken per dag, plus een eventuele eerste testaanvraag wanneer er nog geen cache bestaat. Als Weerlive `rest_verz` op nul zet, stopt het script met verdere aanvragen tot de volgende kalenderdag in de tijdzone Europe/Amsterdam.
 
 ## Gegevens en signaleringen
 
