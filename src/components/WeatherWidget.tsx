@@ -82,7 +82,7 @@ export default function WeatherWidget({
       </div>
 
       <div className="weather-forecast weather-header-forecast" aria-label="Verwachting vanaf vandaag tot en met zondag">
-        {weekDates.map((dayDate, index) => {
+        {weekDates.map((dayDate) => {
           const key = dateKey(dayDate);
           const forecast = forecastsByDate.get(key);
           const isToday = key === todayKey;
@@ -94,16 +94,17 @@ export default function WeatherWidget({
               <span>{isToday ? "Vandaag" : dayDate.toLocaleDateString("nl-NL", { weekday: "short", day: "numeric" })}</span>
               {condition ? <WeatherIcon condition={condition} size={32} /> : <i className="weather-no-icon">—</i>}
               <strong>{forecast ? temperature(forecast.max_temp) : "—"} <small>{forecast ? temperature(forecast.min_temp) : "—"}</small></strong>
-              <small className="weather-rain">{forecast ? `Regen ${forecast.neersl_perc_dag ?? 0}%` : "Nog geen verwachting"}</small>
-              {isToday && live?.temp !== undefined && <em>Nu {temperature(live.temp)}</em>}
+              <small className="weather-rain">
+                {forecast ? `Regen ${forecast.neersl_perc_dag ?? 0}%` : "Nog geen verwachting"}
+                {isToday && live?.temp !== undefined && live.temp !== "" ? ` · Nu ${temperature(live.temp)}` : ""}
+              </small>
               {hasFrost && <b className="weather-frost-marker" title="Minimumtemperatuur 0°C of lager">❄</b>}
-              {index === 0 && <span className="weather-today-marker">Vandaag</span>}
             </div>
           );
         })}
       </div>
 
-      {(!weather || snapshot?.status === "error") && (
+      {(!weather || snapshot?.status !== "ok") && (
         <div className="weather-message weather-header-message" role="status">{statusMessage}</div>
       )}
       <div className="weather-credit">
