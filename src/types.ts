@@ -39,7 +39,8 @@ export interface DailyPlan {
 }
 
 export interface AppSettings {
-  scenario: Scenario;
+  /** Legacy field: automatic weather rules now select cold-day portions. */
+  scenario?: Scenario;
   standardPeople: number;
   separatePeople: number;
   frostStandardPeople: number;

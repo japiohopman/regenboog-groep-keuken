@@ -33,7 +33,7 @@ De GitHub Pages-workflow staat in \`.github/workflows/pages.yml\`. Bij iedere pu
 - Rijst: startnorm 2 kg droge rijst voor 30 personen (ongeveer 66,7 g p.p.).
 - Basisbezetting: 82 reguliere porties + 28 aparte porties = 110; zaterdag 82 porties.
 - Op zaterdag worden de aparte 28 porties niet meegerekend.
-- Vorstscenario: 250 porties totaal als aanpasbare startverdeling (222 regulier + 28 apart).
+- Koude-dagverdeling: 250 porties (222 regulier + 28 apart), automatisch toegepast op dagen waarop de weersverwachting 0°C of lager aangeeft.
 
 De aantallen en menu's zijn uitgangspunten en voorstellen. Controleer en bevestig aantallen, aparte menu's, recepturen, allergenen en bestellingen vóór uitvoering.
 
@@ -41,10 +41,14 @@ De aantallen en menu's zijn uitgangspunten en voorstellen. Controleer en bevesti
 
 - Dagplanning voor 25 december 2026 t/m 4 januari 2027, inclusief Surinaamse kip met moksi alesi op 26 december en Harira op 27 december.
 - Regulier en apart menu per dag, plus een optioneel toetje en keukennotities.
-- Normale bezetting (110, zaterdag 82) en een aanpasbaar vorstscenario (250).
+- Basisbezetting (110, zaterdag 82) en automatische koude-dagopschaling (250, zaterdag 222) op basis van de weersverwachting.
 - Portiecalculator, rijstcalculator en berekening op basis van gemarkeerde rijstdagen.
-- Ingrediënten per persoon, gecombineerd per periode of voor de kerstorder van 25–27 december.
+- Ingrediënten per persoon, gegroepeerd naar de drie Sligro-bestelvensters: zondag→maandag, maandag→dinsdag/woensdag en woensdag→donderdag t/m zondag.
 - CSV-export, printweergave en dagelijkse mise-en-place-checklist.
+
+## Sligro en vorstwaarschuwing
+
+De vaste bestelmomenten zijn zondag, maandag en woensdag; Sligro levert op maandag, dinsdag en donderdag. De bestellijst groepeert ingrediënten automatisch per levervenster. Bij verwachte vorst (minimumtemperatuur 0°C of lager) worden de koude-dagporties automatisch toegepast. Op woensdag verschijnt in de dagplanning een waarschuwing als de komende zondag vorst wordt verwacht, zodat de grote bestelling voor donderdag t/m zondag op tijd kan worden opgeschaald.
 
 ## Kwaliteitscontrole
 

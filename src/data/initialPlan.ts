@@ -79,7 +79,6 @@ export const initialDays: DailyPlan[] = [
 ];
 
 export const initialSettings: AppSettings = {
-  scenario: "normal",
   standardPeople: 82,
   separatePeople: 28,
   frostStandardPeople: 222,

@@ -10,13 +10,14 @@ De keuken rekent voor de reguliere groep met 82 porties (75 verwachte bezoekers 
 
 | Situatie | Regulier | Apart | Totaal koken |
 |---|---:|---:|---:|
-| Normale dag | 82 | 28 | **110** |
-| Zaterdag | 82 | 0 | **82** |
-| Vorstscenario (startverdeling) | 222 | 28 | **250** |
+| Basisdag | 82 | 28 | **110** |
+| Basis-zaterdag | 82 | 0 | **82** |
+| Koude dag (verwachting ≤ 0°C) | 222 | 28 | **250** |
+| Koude zaterdag | 222 | 0 | **222** |
 
-Op zaterdag vervallen de 28 aparte porties. Voor deze periode zijn dat 26 december 2026 en 2 januari 2027. De normale periode komt daarmee uit op 1.154 porties: 9 dagen × 110 plus 2 zaterdagen × 82. Bij de startverdeling van het vorstscenario zijn dit 2.694 porties.
+Op zaterdag vervallen de 28 aparte porties. Voor deze periode zijn dat 26 december 2026 en 2 januari 2027. De basisplanning telt 1.154 porties: 9 dagen × 110 plus 2 zaterdagen × 82.
 
-De vorstverdeling is een startinstelling en blijft aanpasbaar. De 28 aparte porties zijn voorlopig gelijk gehouden; verhoog ze wanneer ook die groep groeit.
+De planner heeft geen globale knop Normaal/Vorst meer. Zodra de vijfdaagse verwachting voor een kookdag een minimumtemperatuur van 0°C of lager aangeeft, rekent alleen die datum automatisch met de koude-dagverdeling. De 28 aparte porties blijven voorlopig gelijk; verhoog ze wanneer ook die groep groeit. De totale periodeberekening past zich aan de voorspelde koude dagen aan.
 
 ## Portieopbouw
 
@@ -51,11 +52,21 @@ Zondag 27 december staat als werkplanning op Harira met linzen, kikkererwten, Tu
 
 Zondag 3 januari is een tweede maaltijdsoepdag; de soepkeuze is in de app voorlopig als voorstel opgenomen en kan worden aangepast.
 
-## Eerste Sligro-bestelronde
+## Vaste Sligro-bestelcyclus
 
-Uitgangspunt uit de keukenplanning: bestelling op woensdag 23 december, beoogde levering donderdag 24 december, voor de maaltijden van 25, 26 en 27 december. Dit moet met de actuele Sligro-bestel- en bezorgafspraken worden bevestigd. Andere bestelrondes zijn nog niet definitief ingepland.
+De keuken werkt met drie terugkerende bestelmomenten en drie leverdagen:
 
-Volgens de huidige keukenafspraak zijn de gebruikelijke Sligro-levermomenten maandag, dinsdag en donderdag. De exacte bestel-cut-off en afwijkingen in feestweken moeten per ronde worden bevestigd.
+| Bestellen | Levering | Dekt de maaltijden van |
+|---|---|---|
+| Zondag | Maandag | Maandag |
+| Maandag | Dinsdag | Dinsdag en woensdag |
+| Woensdag | Donderdag | Donderdag t/m zondag |
+
+De woensdagbestelling is de grote bestelling voor het lange venster van donderdag tot en met zondag. De bestellijst groepeert ingrediënten automatisch in deze drie vensters; de koude-dagporties worden per voorspelde kookdag meegerekend.
+
+Als de vijfdaagse verwachting op woensdag vorst op de daaropvolgende zondag laat zien (minimum 0°C of lager), toont de dagplanning een vroege waarschuwing met weersymbool en uitroepdriehoek. Zo kan de zondagbezetting nog in de grote woensdagbestelling worden opgenomen.
+
+De exacte bestelsluitingen, afwijkingen in feestweken en de bevestigde bezorgvensters moeten met de actuele Sligro-afspraken worden gecontroleerd. De bovenstaande cyclus is de door de keuken opgegeven werkafspraak.
 
 ## Voedselveiligheid
 

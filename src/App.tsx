@@ -13,6 +13,21 @@ import {
 } from "./lib/calculations";
 import type { AppState, DailyPlan, Ingredient, IngredientScope } from "./types";
 import WeatherWidget from "./components/WeatherWidget";
+import WeatherIcon from "./components/WeatherIcon";
+import { usePublishedWeather } from "./hooks/usePublishedWeather";
+import {
+  dateKey,
+  getFreezingForecastDates,
+  getSundayFrostForWednesday,
+  getUpcomingSundayFrost,
+} from "./lib/weather";
+import type { SundayFrostForecast, PublishedWeather, WeatherClientState } from "./lib/weather";
+import {
+  getNextSligroOrder,
+  getOrderGroupForMealDate,
+  SLIGRO_ORDER_GROUPS,
+} from "./lib/sligro";
+import type { SligroOrderGroupId } from "./lib/sligro";
 
 type Tab = "dashboard" | "planning" | "calculator" | "shopping" | "prep";
 const STORAGE_KEY = "regenbooggroep-keukenplanner-v1";
@@ -43,6 +58,8 @@ function loadState(): AppState {
           const missingTasks = defaults.prepTasks.filter((task) => !existingIds.has(task.id));
           return { ...day, prepTasks: [...missingTasks, ...(day.prepTasks ?? [])] };
         });
+        // Oude handmatige normaal/vorst-keuze wordt niet meer gebruikt.
+        delete parsed.settings.scenario;
         return parsed;
       }
     }
@@ -77,6 +94,15 @@ function NumberField({
 
 function App() {
   const [data, setData] = useState<AppState>(loadState);
+  const weatherState = usePublishedWeather();
+  const frostDates = useMemo(
+    () => getFreezingForecastDates(weatherState.snapshot),
+    [weatherState.snapshot],
+  );
+  const sundayFrost = useMemo(
+    () => getUpcomingSundayFrost(weatherState.snapshot),
+    [weatherState.snapshot],
+  );
   const [tab, setTab] = useState<Tab>("dashboard");
   const [selectedDate, setSelectedDate] = useState("2026-12-25");
   const [newIngredient, setNewIngredient] = useState({
@@ -90,9 +116,13 @@ function App() {
 
   const selectedDay = data.days.find((day) => day.date === selectedDate) ?? data.days[0];
   const settings = data.settings;
-  const totalPeriodPortions = periodPortions(data.days, settings);
+  const totalPeriodPortions = periodPortions(data.days, settings, frostDates);
   const totalSoupDays = data.days.filter((day) => day.mealType === "maaltijdsoep").length;
-  const shopping = useMemo(() => shoppingTotals(data.days, settings), [data.days, settings]);
+  const shopping = useMemo(
+    () => shoppingTotals(data.days, settings, frostDates),
+    [data.days, settings, frostDates],
+  );
+  const nextSligroOrder = getNextSligroOrder();
   const portionTotal = settings.portions.meatGrams + settings.portions.vegetableGrams + settings.portions.starchGrams;
 
   function updateSettings(patch: Partial<AppState["settings"]>) {
@@ -153,6 +183,7 @@ function App() {
       try {
         const parsed = JSON.parse(String(reader.result)) as { data?: AppState };
         if (parsed.data?.settings && Array.isArray(parsed.data.days)) {
+          delete parsed.data.settings.scenario;
           setData(parsed.data);
           setSelectedDate(parsed.data.days[0]?.date ?? "2026-12-25");
           window.alert("Back-up geladen.");
@@ -186,6 +217,8 @@ function App() {
         </div>
       </header>
 
+      <OperationsBar nextOrder={nextSligroOrder} sundayFrost={sundayFrost} />
+
       <main id="top" className="main-wrap">
         <section className="intro-row">
           <div>
@@ -193,15 +226,9 @@ function App() {
             <h1>Goed eten. Goed geregeld.</h1>
             <p className="intro-copy">Eén plek voor de daghap, de aparte maaltijden, portieberekeningen, bestellingen en de dagelijkse voorbereiding.</p>
           </div>
-          <div className="scenario-switch" aria-label="Kies bezoekersscenario">
-            <span className="scenario-caption">Bezoekersscenario</span>
-            <div className="segmented">
-              <button className={settings.scenario === "normal" ? "selected" : ""} onClick={() => updateSettings({ scenario: "normal" })}>Normaal</button>
-              <button className={settings.scenario === "frost" ? "selected" : ""} onClick={() => updateSettings({ scenario: "frost" })}>Vorst · 250</button>
-            </div>
-            <small>{settings.scenario === "normal"
-              ? (settings.standardPeople + settings.separatePeople) + " porties op een gewone dag"
-              : (settings.frostStandardPeople + settings.frostSeparatePeople) + " porties op een gewone dag"}</small>
+<div className="automatic-planning-note">
+            <span className="automatic-planning-icon">↗</span>
+            <span><strong>Porties passen zich aan het weer aan</strong><small>Bij voorspelde vorst op een kookdag rekent de planner automatisch met het koude-dagenaantal.</small></span>
           </div>
         </section>
 
@@ -215,10 +242,12 @@ function App() {
 
         {tab === "dashboard" && (
           <Dashboard data={data} totalPeriodPortions={totalPeriodPortions} totalSoupDays={totalSoupDays}
-            shoppingCount={shopping.length} onOpenDay={navigateToDay} onOpenPlanning={() => setTab("planning")} />
+            shoppingCount={shopping.length} frostDates={frostDates} weatherState={weatherState}
+            onOpenDay={navigateToDay} onOpenPlanning={() => setTab("planning")} />
         )}
         {tab === "planning" && (
-          <Planning days={data.days} selectedDay={selectedDay} settings={settings} onSelect={setSelectedDate} onUpdate={updateDay}
+          <Planning days={data.days} selectedDay={selectedDay} settings={settings} frostDates={frostDates}
+            weatherSnapshot={weatherState.snapshot} onSelect={setSelectedDate} onUpdate={updateDay}
             newIngredient={newIngredient} setNewIngredient={setNewIngredient} onAddIngredient={addIngredient}
             onUpdateIngredient={updateIngredient}
             onDeleteIngredient={(date, id) => {
@@ -226,8 +255,8 @@ function App() {
               if (day) updateDay(date, { ingredients: day.ingredients.filter((item) => item.id !== id) });
             }} />
         )}
-        {tab === "calculator" && <Calculator settings={settings} days={data.days} portionTotal={portionTotal} onUpdateSettings={updateSettings} />}
-        {tab === "shopping" && <ShoppingList days={data.days} settings={settings} shopping={shopping} onOpenDay={navigateToDay} />}
+        {tab === "calculator" && <Calculator settings={settings} days={data.days} frostDates={frostDates} portionTotal={portionTotal} onUpdateSettings={updateSettings} />}
+        {tab === "shopping" && <ShoppingList days={data.days} settings={settings} shopping={shopping} frostDates={frostDates} onOpenDay={navigateToDay} />}
         {tab === "prep" && (
           <PrepBoard day={selectedDay} selectedDate={selectedDate} days={data.days} onSelect={setSelectedDate}
             onUpdate={updateDay} newTask={newTask} setNewTask={setNewTask} onAddTask={addTask} />
@@ -243,17 +272,61 @@ function App() {
   );
 }
 
+
+function OperationsBar({
+  nextOrder,
+  sundayFrost,
+}: {
+  nextOrder: ReturnType<typeof getNextSligroOrder>;
+  sundayFrost: SundayFrostForecast | null;
+}) {
+  return (
+    <section className="operations-bar" aria-label="Bestel- en weersignalen">
+      <div className="operations-inner">
+        <div className="operations-chip operations-order">
+          <span className="operations-label">SLIGRO</span>
+          <div>
+            <strong>{nextOrder.isToday ? "Vandaag bestellen" : `Bestellen ${nextOrder.dateLabel}`}</strong>
+            <small>Levering {nextOrder.deliveryDay} · voor {nextOrder.mealWindow}</small>
+          </div>
+        </div>
+        {sundayFrost ? (
+          <div className="operations-chip operations-frost" role="status">
+            <WeatherIcon condition={sundayFrost.image ?? "sneeuw"} size={34} />
+            <span className="operations-warning-triangle" aria-hidden="true">⚠</span>
+            <div>
+              <strong>Vorst verwacht zondag</strong>
+              <small>{sundayFrost.label} · minimum {sundayFrost.minimum}°C · vorstporties automatisch meegerekend</small>
+            </div>
+          </div>
+        ) : (
+          <div className="operations-chip operations-deliveries">
+            <span className="operations-truck" aria-hidden="true">▰</span>
+            <div>
+              <strong>Vaste leverdagen</strong>
+              <small>Sligro: maandag · dinsdag · donderdag</small>
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
 function Dashboard({
-  data, totalPeriodPortions, totalSoupDays, shoppingCount, onOpenDay, onOpenPlanning,
+  data, totalPeriodPortions, totalSoupDays, shoppingCount, frostDates, weatherState, onOpenDay, onOpenPlanning,
 }: {
   data: AppState;
   totalPeriodPortions: number;
   totalSoupDays: number;
   shoppingCount: number;
+  frostDates: readonly string[];
+  weatherState: WeatherClientState;
   onOpenDay: (date: string) => void;
   onOpenPlanning: () => void;
 }) {
-  const firstCounts = peopleForDay(data.days[0], data.settings);
+  const firstCounts = peopleForDay(data.days[0], data.settings, frostDates);
+  const nextOrder = getNextSligroOrder();
   return (
     <div className="page-stack">
       <section className="welcome-card">
@@ -266,27 +339,27 @@ function Dashboard({
         <div className="welcome-stamp" aria-hidden="true"><span>11</span><small>dagen</small><i>✳</i></div>
       </section>
 
-      <WeatherWidget />
+      <WeatherWidget weatherState={weatherState} />
 
       <section className="metric-grid">
         <Metric label="Porties in hele periode" value={totalPeriodPortions.toLocaleString("nl-NL")} detail="inclusief zaterdagen zonder aparte groep" />
-        <Metric label="Normale bezetting" value={String(firstCounts.total)} detail={firstCounts.regular + " regulier + " + firstCounts.separate + " apart"} />
+        <Metric label="Porties eerste dag" value={String(firstCounts.total)} detail={firstCounts.regular + " regulier + " + firstCounts.separate + " apart"} />
         <Metric label="Maaltijdsoepdagen" value={String(totalSoupDays)} detail="27 december: Harira · 3 januari: soepidee" />
         <Metric label="Ingrediënten ingevoerd" value={String(shoppingCount)} detail="voor automatische bestellijst" />
       </section>
 
       <div className="dashboard-grid">
         <section className="panel">
-          <div className="section-heading"><div><p className="eyebrow">EERSTE BESTELMOMENT</p><h3>Kerstvoorraad</h3></div><span className="pill pill-warning">Actie nodig</span></div>
+          <div className="section-heading"><div><p className="eyebrow">VOLGENDE BESTELRONDE</p><h3>Sligro</h3></div><span className="pill pill-warning">{nextOrder.isToday ? "Vandaag bestellen" : "Gepland"}</span></div>
           <div className="order-callout">
-            <div className="calendar-chip"><strong>23</strong><small>DEC</small></div>
+            <div className="calendar-chip"><strong>{nextOrder.orderDate.getDate()}</strong><small>{nextOrder.orderDate.toLocaleDateString("nl-NL", { month: "short" }).toUpperCase()}</small></div>
             <div>
-              <strong>Woensdag 23 december bestellen</strong>
-              <p>Beoogde levering donderdag 24 december, voor de maaltijden van 25, 26 en 27 december.</p>
-              <small>Controleer de afspraak en de sluitingsdagen rechtstreeks bij Sligro.</small>
+              <strong>{nextOrder.orderDay.charAt(0).toUpperCase() + nextOrder.orderDay.slice(1)} bestellen voor {nextOrder.mealWindow}</strong>
+              <p>Levering op {nextOrder.deliveryDay}. De bestelling dekt de maaltijden in dit vaste levervenster.</p>
+              <small>Vaste bestelmomenten: zondag, maandag en woensdag.</small>
             </div>
           </div>
-          <div className="subtle-note">Maak deze eerste bestelling compleet voor drie dagen. De overige bestelrondes zijn nog niet ingepland.</div>
+          <div className="subtle-note">Sligro levert volgens de keukenafspraak op maandag, dinsdag en donderdag. Controleer feestdagafwijkingen en de cut-off.</div>
         </section>
 
         <section className="panel">
@@ -294,8 +367,9 @@ function Dashboard({
           <div className="rule-row"><span>Standaard portie</span><strong>500 g p.p.</strong></div>
           <div className="rule-row"><span>Vlees / groente / zetmeel</span><strong>100 / 200 / 200 g</strong></div>
           <div className="rule-row"><span>Rijstnorm</span><strong>2 kg / 30 porties</strong></div>
-          <div className="rule-row"><span>Vorstscenario</span><strong>250 porties*</strong></div>
-          <p className="microcopy">*Startverdeling 222 regulier + 28 apart; in de calculator aanpasbaar.</p>
+          <div className="rule-row"><span>Basisbezetting</span><strong>{data.settings.standardPeople + data.settings.separatePeople} porties</strong></div>
+          <div className="rule-row"><span>Bij voorspelde vorst</span><strong>{data.settings.frostStandardPeople + data.settings.frostSeparatePeople} porties</strong></div>
+          <p className="microcopy">De vorstverdeling wordt automatisch toegepast op dagen waarop de verwachting een minimum van 0°C of lager aangeeft.</p>
         </section>
       </div>
 
@@ -303,7 +377,7 @@ function Dashboard({
         <div className="section-heading"><div><p className="eyebrow">EERSTVOLGENDE DAGEN</p><h3>Menu-overzicht</h3></div><button className="text-button" onClick={onOpenPlanning}>Alle 11 dagen bekijken →</button></div>
         <div className="upcoming-list">
           {data.days.slice(0, 4).map((day) => {
-            const counts = peopleForDay(day, data.settings);
+            const counts = peopleForDay(day, data.settings, frostDates);
             const d = new Date(day.date + "T12:00:00");
             return (
               <button className="upcoming-row" key={day.date} onClick={() => onOpenDay(day.date)}>
@@ -325,13 +399,30 @@ function Metric({ label, value, detail }: { label: string; value: string; detail
 
 type IngredientDraft = { name: string; category: string; gramsPerPerson: number; scope: IngredientScope };
 
+
+function FrostPrepAlert({ warning, frostPortions }: { warning: SundayFrostForecast | null; frostPortions: number }) {
+  if (!warning) return null;
+  return (
+    <section className="frost-prep-alert" role="alert">
+      <WeatherIcon condition={warning.image ?? "sneeuw"} size={38} />
+      <span className="frost-prep-alert-symbol" aria-hidden="true">⚠</span>
+      <div>
+        <strong>Voorbereiden op zondagvorst</strong>
+        <p>Voor zondag {warning.label} wordt een minimum van {warning.minimum}°C voorspeld. De planner rekent die zondag automatisch met de vorstbezetting van {frostPortions} porties. Neem dit mee in de grote Sligro-bestelling van woensdag voor donderdag t/m zondag.</p>
+      </div>
+    </section>
+  );
+}
+
 function Planning({
-  days, selectedDay, settings, onSelect, onUpdate, newIngredient, setNewIngredient,
+  days, selectedDay, settings, frostDates, weatherSnapshot, onSelect, onUpdate, newIngredient, setNewIngredient,
   onAddIngredient, onUpdateIngredient, onDeleteIngredient,
 }: {
   days: DailyPlan[];
   selectedDay: DailyPlan;
   settings: AppState["settings"];
+  frostDates: readonly string[];
+  weatherSnapshot: PublishedWeather | null;
   onSelect: (date: string) => void;
   onUpdate: (date: string, patch: Partial<DailyPlan>) => void;
   newIngredient: IngredientDraft;
@@ -341,11 +432,18 @@ function Planning({
   onDeleteIngredient: (date: string, id: string) => void;
 }) {
   const [filter, setFilter] = useState<"all" | "daghap" | "maaltijdsoep">("all");
-  const counts = peopleForDay(selectedDay, settings);
+  const counts = peopleForDay(selectedDay, settings, frostDates);
   const visibleDays = days.filter((day) => filter === "all" || day.mealType === filter);
+  const selectedWednesdayWarning = getSundayFrostForWednesday(weatherSnapshot, selectedDay.date);
+  const today = new Date();
+  const todayWednesdayWarning = today.getDay() === 3
+    ? getSundayFrostForWednesday(weatherSnapshot, dateKey(today))
+    : null;
+  const frostPrepWarning = selectedWednesdayWarning ?? todayWednesdayWarning;
   return (
     <div className="page-stack">
       <PageTitle eyebrow="MENU'S & RECEPTVOORBEREIDING" title="Dagplanning" copy="Selecteer een dag om het menu, de aparte maaltijd en de ingrediënten voor de bestellijst uit te werken." />
+      <FrostPrepAlert warning={frostPrepWarning} frostPortions={settings.frostStandardPeople + settings.frostSeparatePeople} />
       <div className="planning-layout">
         <section className="day-list panel">
           <div className="section-heading"><h3>De 11 kookdagen</h3><span className="count-badge">{days.length}</span></div>
@@ -358,13 +456,13 @@ function Planning({
           </div>
           <div className="day-list-items">
             {visibleDays.map((day) => {
-              const dayCounts = peopleForDay(day, settings);
+              const dayCounts = peopleForDay(day, settings, frostDates);
               const d = new Date(day.date + "T12:00:00");
               return (
                 <button key={day.date} className={selectedDay.date === day.date ? "day-select selected" : "day-select"} onClick={() => onSelect(day.date)}>
                   <span className="day-date"><strong>{d.getDate()}</strong><small>{d.toLocaleDateString("nl-NL", { month: "short" })}</small></span>
                   <span className="day-select-copy"><strong>{day.menu}</strong><small>{day.weekday} · {day.mealType === "maaltijdsoep" ? "Maaltijdsoep" : "Daghap"}</small></span>
-                  <span className="day-portions">{dayCounts.total}</span>
+                  <span className="day-portions">{dayCounts.total}{frostDates.includes(day.date) ? <small className="frost-count-marker"> · vorst</small> : null}</span>
                 </button>
               );
             })}
@@ -443,19 +541,22 @@ function Planning({
 }
 
 function Calculator({
-  settings, days, portionTotal, onUpdateSettings,
+  settings, days, frostDates, portionTotal, onUpdateSettings,
 }: {
   settings: AppState["settings"];
   days: DailyPlan[];
+  frostDates: readonly string[];
   portionTotal: number;
   onUpdateSettings: (patch: Partial<AppState["settings"]>) => void;
 }) {
-  const regular = settings.scenario === "frost" ? settings.frostStandardPeople : settings.standardPeople;
-  const separate = settings.scenario === "frost" ? settings.frostSeparatePeople : settings.separatePeople;
+  const regular = settings.standardPeople;
+  const separate = settings.separatePeople;
   const dayTotal = regular + separate;
-  const periodTotal = periodPortions(days, settings);
+  const frostTotal = settings.frostStandardPeople + settings.frostSeparatePeople;
+  const periodTotal = periodPortions(days, settings, frostDates);
+  const coldDays = days.filter((day) => frostDates.includes(day.date));
   const riceDays = days.filter((day) => day.usesRice);
-  const riceServings = riceDays.reduce((sum, day) => sum + portionsForScope(day.riceScope, peopleForDay(day, settings)), 0);
+  const riceServings = riceDays.reduce((sum, day) => sum + portionsForScope(day.riceScope, peopleForDay(day, settings, frostDates)), 0);
   const riceForDay = riceNeededGrams(regular, settings.riceBatchGrams, settings.riceBatchServings);
   const riceForPeriod = riceNeededGrams(riceServings, settings.riceBatchGrams, settings.riceBatchServings);
   return (
@@ -463,20 +564,20 @@ function Calculator({
       <PageTitle eyebrow="PORTIES, GRAMMEN & OPSCHALEN" title="Portiecalculator" copy="Pas aantallen en uitgangspunten aan. Alle dagtotalen en de bestellijst rekenen direct mee." />
       <div className="calculator-grid">
         <section className="panel">
-          <div className="section-heading"><div><p className="eyebrow">BEZOEKERS</p><h3>Porties per dag</h3></div><span className="pill pill-neutral">{settings.scenario === "frost" ? "Vorstscenario" : "Normaal"}</span></div>
+          <div className="section-heading"><div><p className="eyebrow">BEZOEKERS</p><h3>Basis- en koude-dagporties</h3></div><span className="pill pill-neutral">{coldDays.length} vorstdagen</span></div>
           <div className="scenario-input-group">
-            <div className="subheading">Normale situatie</div>
+            <div className="subheading">Basisdag · {dayTotal} personen</div>
             <div className="input-grid">
               <NumberField label="Regulier" value={settings.standardPeople} onChange={(value) => onUpdateSettings({ standardPeople: value })} suffix="personen" />
               <NumberField label="Apart" value={settings.separatePeople} onChange={(value) => onUpdateSettings({ separatePeople: value })} suffix="personen" />
             </div>
-            <div className="subheading frost-heading">Vorstscenario · streefgetal 250</div>
+            <div className="subheading frost-heading">Bij voorspelde vorst · {frostTotal} personen</div>
             <div className="input-grid">
               <NumberField label="Regulier" value={settings.frostStandardPeople} onChange={(value) => onUpdateSettings({ frostStandardPeople: value })} suffix="personen" />
               <NumberField label="Apart" value={settings.frostSeparatePeople} onChange={(value) => onUpdateSettings({ frostSeparatePeople: value })} suffix="personen" />
             </div>
-            <div className="total-band"><span>Totaal in actief scenario</span><strong>{dayTotal} personen</strong></div>
-            <p className="microcopy">De startverdeling voor 250 is 222 regulier + 28 apart. Pas deze aan wanneer de aparte groep ook groeit.</p>
+            <div className="total-band"><span>Automatische toepassing</span><strong>{coldDays.length} vorstdagen</strong></div>
+            <p className="microcopy">Zodra de weersverwachting voor een kookdag 0°C of lager aangeeft, rekent die dag met de koude-dagporties. Andere dagen blijven op de basisbezetting.</p>
           </div>
         </section>
 
@@ -503,7 +604,7 @@ function Calculator({
             <NumberField label="Voor aantal personen" value={settings.riceBatchServings} onChange={(value) => onUpdateSettings({ riceBatchServings: value })} suffix="personen" />
           </div>
           <div className="rice-results">
-            <div><small>Voor één reguliere maaltijd</small><strong>{kgLabel(riceForDay)}</strong><span>{regular} personen</span></div>
+            <div><small>Voor één reguliere maaltijd</small><strong>{kgLabel(riceForDay)}</strong><span>{settings.standardPeople} personen</span></div>
             <div><small>Voor geplande rijstdagen</small><strong>{kgLabel(riceForPeriod)}</strong><span>{riceServings} porties · {riceDays.length} dagen</span></div>
           </div>
         </section>
@@ -512,8 +613,9 @@ function Calculator({
           <div className="section-heading"><div><p className="eyebrow">INKOOP & PRODUCTIE</p><h3>Periode in cijfers</h3></div></div>
           <div className="big-total">{periodTotal.toLocaleString("nl-NL")} <small>porties</small></div>
           <div className="rule-row"><span>Totale portiemassa (richtlijn)</span><strong>{kgLabel(periodTotal * portionTotal)}</strong></div>
-          <div className="rule-row"><span>Reguliere porties per dag</span><strong>{regular}</strong></div>
-          <div className="rule-row"><span>Aparte porties op niet-zaterdagen</span><strong>{separate}</strong></div>
+          <div className="rule-row"><span>Basisbezetting</span><strong>{dayTotal}</strong></div>
+          <div className="rule-row"><span>Koude-dagbezetting</span><strong>{frostTotal}</strong></div>
+          <div className="rule-row"><span>Automatisch opgeschaalde dagen</span><strong>{coldDays.length}</strong></div>
           <p className="microcopy">De periodeberekening telt de 11 dagen op en zet de aparte groep op zaterdag automatisch op nul.</p>
         </section>
       </div>
@@ -522,17 +624,24 @@ function Calculator({
 }
 
 function ShoppingList({
-  days, settings, shopping, onOpenDay,
+  days, settings, shopping, frostDates, onOpenDay,
 }: {
   days: DailyPlan[];
   settings: AppState["settings"];
   shopping: ReturnType<typeof shoppingTotals>;
+  frostDates: readonly string[];
   onOpenDay: (date: string) => void;
 }) {
-  const [selectedDate, setSelectedDate] = useState("all");
-  const selectedDays = selectedDate === "all" ? days : selectedDate === "christmas" ? days.filter((day) => day.date >= "2026-12-25" && day.date <= "2026-12-27") : days.filter((day) => day.date === selectedDate);
-  const rows = selectedDate === "all" ? shopping : shoppingTotals(selectedDays, settings);
-  const allHaveIngredients = selectedDays.every((day) => day.ingredients.length > 0);
+  const [selectedGroup, setSelectedGroup] = useState<"all" | SligroOrderGroupId>("all");
+  const nextOrder = getNextSligroOrder();
+  const selectedDays = selectedGroup === "all"
+    ? days
+    : days.filter((day) => getOrderGroupForMealDate(day.date) === selectedGroup);
+  const rows = selectedGroup === "all"
+    ? shopping
+    : shoppingTotals(selectedDays, settings, frostDates);
+  const allHaveIngredients = selectedDays.length > 0 && selectedDays.every((day) => day.ingredients.length > 0);
+
   function exportRows() {
     if (rows.length === 0) return;
     const lines = [["Ingrediënt", "Categorie", "Hoeveelheid (kg)", "Dagen"], ...rows.map((item) => [item.name, item.category, (item.grams / 1000).toLocaleString("nl-NL", { maximumFractionDigits: 2 }), item.dates.join(", ")])];
@@ -545,25 +654,38 @@ function ShoppingList({
     link.click();
     URL.revokeObjectURL(url);
   }
+
   return (
     <div className="page-stack">
-      <PageTitle eyebrow="SLIGRO & INKOOP" title="Bestellijst" copy="De lijst telt ingrediënten per persoon op naar totale inkoophoeveelheden. Voeg eerst de receptingrediënten toe in de dagplanning." />
+      <PageTitle eyebrow="SLIGRO & INKOOP" title="Bestellijst" copy="De ingrediënten worden gegroepeerd per vast Sligro-bestelvenster. Vorstporties tellen automatisch mee op de dagen waarop vorst wordt voorspeld." />
       <section className="order-banner">
-        <div className="calendar-chip"><strong>23</strong><small>DEC</small></div>
-        <div><strong>Kerstbestelling voorbereiden</strong><p>Bestel woensdag 23 december voor beoogde levering donderdag 24 december; dek hiermee 25, 26 en 27 december af.</p><small>Levering en sluitingsdagen nog door Sligro laten bevestigen.</small></div>
-        <span className="pill pill-warning">Nog te bevestigen</span>
+        <div className="calendar-chip"><strong>{nextOrder.orderDate.getDate()}</strong><small>{nextOrder.orderDate.toLocaleDateString("nl-NL", { month: "short" }).toUpperCase()}</small></div>
+        <div>
+          <strong>{nextOrder.isToday ? "Vandaag bestellen" : `Volgende bestelling: ${nextOrder.dateLabel}`}</strong>
+          <p>Bestel op {nextOrder.orderDay} voor levering op {nextOrder.deliveryDay}; deze ronde is voor {nextOrder.mealWindow}.</p>
+          <small>Vaste bestelcyclus: zondag, maandag en woensdag. Sligro levert maandag, dinsdag en donderdag.</small>
+        </div>
+        <span className="pill pill-warning">{nextOrder.isToday ? "Actie vandaag" : "Volgende ronde"}</span>
       </section>
+
       <section className="panel">
-        <div className="section-heading"><div><p className="eyebrow">GEAGGREGEERDE INKOOP</p><h3>Ingrediënten en hoeveelheden</h3></div><div className="topbar-actions"><button className="button button-quiet" onClick={exportRows} disabled={rows.length === 0}>CSV export</button><button className="button button-quiet" onClick={() => window.print()}>Print lijst</button></div></div>
-        <div className="filter-row">
-          <button className={selectedDate === "all" ? "filter-chip active" : "filter-chip"} onClick={() => setSelectedDate("all")}>Hele periode</button>
-          <button className={selectedDate === "christmas" ? "filter-chip active" : "filter-chip"} onClick={() => setSelectedDate("christmas")}>Kerstorder 25–27 dec</button>
-          {days.map((day) => (
-            <button key={day.date} className={selectedDate === day.date ? "filter-chip active" : "filter-chip"} onClick={() => setSelectedDate(day.date)}>
-              {new Date(day.date + "T12:00:00").toLocaleDateString("nl-NL", { day: "numeric", month: "short" })}
+        <div className="section-heading">
+          <div><p className="eyebrow">GEAGGREGEERDE INKOOP</p><h3>Ingrediënten en hoeveelheden</h3></div>
+          <div className="topbar-actions"><button className="button button-quiet" onClick={exportRows} disabled={rows.length === 0}>CSV export</button><button className="button button-quiet" onClick={() => window.print()}>Print lijst</button></div>
+        </div>
+        <div className="filter-row order-group-filters">
+          <button className={selectedGroup === "all" ? "filter-chip active" : "filter-chip"} onClick={() => setSelectedGroup("all")}>Hele periode</button>
+          {SLIGRO_ORDER_GROUPS.map((group) => (
+            <button key={group.id} className={selectedGroup === group.id ? "filter-chip active" : "filter-chip"} onClick={() => setSelectedGroup(group.id)}>
+              {group.orderDay} → {group.mealWindow}
             </button>
           ))}
         </div>
+        <p className="order-window-note">
+          {selectedGroup === "all"
+            ? "Alle geplande dagen samengevoegd."
+            : `Deze lijst bevat de maaltijden voor ${SLIGRO_ORDER_GROUPS.find((group) => group.id === selectedGroup)?.mealWindow ?? ""}.`}
+        </p>
         {rows.length === 0 ? (
           <div className="empty-state"><span className="empty-icon">☷</span><h4>De bestellijst is nog leeg</h4>
             <p>Open een dag in de dagplanning en voeg ingrediënten toe met gram per persoon. De benodigde kilo's verschijnen hier automatisch.</p>
@@ -580,15 +702,24 @@ function ShoppingList({
             ))}
           </div>
         )}
-        <p className="microcopy">{allHaveIngredients ? "Alle dagen hebben ingrediënten ingevoerd." : "Niet alle dagen hebben al ingrediënten; deze lijst is dus nog niet compleet."}</p>
+        <p className="microcopy">
+          {allHaveIngredients ? "Alle dagen in dit bestelvenster hebben ingrediënten ingevoerd." : "Niet alle dagen in dit bestelvenster hebben al ingrediënten; deze lijst is dus nog niet compleet."}
+          {selectedGroup !== "all" && selectedDays.some((day) => frostDates.includes(day.date)) ? " Vorstporties zijn automatisch meegerekend." : ""}
+        </p>
       </section>
+
       <section className="panel">
-        <div className="section-heading"><div><p className="eyebrow">BESTELRITME</p><h3>Levermomenten vastleggen</h3></div></div>
+        <div className="section-heading"><div><p className="eyebrow">VASTE BESTELCYCLUS</p><h3>Wanneer bestellen we?</h3></div></div>
         <div className="delivery-grid">
-          <div className="delivery-item highlighted"><span>23 dec · woensdag</span><strong>Bestellen kerstperiode</strong><small>Beoogde levering 24 dec · maaltijden 25–27 dec</small></div>
-          <div className="delivery-item"><span>Gebruikelijk ritme</span><strong>Maandag · dinsdag · donderdag</strong><small>Volgens de keukenafspraak. Controleer per feestweek cut-off en bezorgmoment.</small></div>
-          <div className="delivery-item"><span>Let op</span><strong>Feestdagen</strong><small>Controleer opening, cut-off en bezorgmomenten rond 31 dec en 1 jan.</small></div>
+          {SLIGRO_ORDER_GROUPS.map((group) => (
+            <div className={group.id === "wednesday" ? "delivery-item highlighted" : "delivery-item"} key={group.id}>
+              <span>Bestellen op {group.orderDay}</span>
+              <strong>Levering {group.deliveryDay}</strong>
+              <small>Voor de maaltijden van {group.mealWindow}.</small>
+            </div>
+          ))}
         </div>
+        <p className="microcopy">Rond feestdagen kunnen openingstijden en bestelsluitingen afwijken; controleer dat tijdig bij Sligro.</p>
       </section>
     </div>
   );
