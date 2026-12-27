@@ -2155,7 +2155,8 @@ h1 { margin-bottom:8px; font-size:clamp(26px,3vw,36px); font-weight:800; }
     border-radius: 0;
     background: rgba(255,255,255,.97);
     box-shadow: 0 -7px 24px rgba(27, 52, 39, .07);
-    backdrop-filter: blur(14px);
+    /* Keep this nav free of backdrop-filter: the fixed Tools overlay is nested inside it.
+       backdrop-filter would make the bottom bar the overlay's containing block. */
     overflow: visible;
   }
   .topbar-main .main-nav > .nav-item,
@@ -2207,6 +2208,7 @@ h1 { margin-bottom:8px; font-size:clamp(26px,3vw,36px); font-weight:800; }
     align-content: start;
     gap: 12px;
     overflow-y: auto;
+    overscroll-behavior: contain;
     border: 0;
     border-radius: 0;
     background: #f6f8f6;
