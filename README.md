@@ -56,7 +56,7 @@ Bij elke push naar `main` en bij pull requests voert GitHub Actions een TypeScri
 
 ## Projectstructuur
 
-Zie [Architectuur](docs/architecture.md), [Keukenregels en rekenmodel](docs/keukenregels.md), [de actuele werkplanning](docs/planning-2026-12-28-to-2027-01-01.md) en [recepten kerstperiode](docs/recepten-kerstperiode.md).
+Zie [Architectuur](docs/architecture.md), [automatisering en gegevensmodel](docs/data-model-automation.md), [Keukenregels en rekenmodel](docs/keukenregels.md), [de actuele werkplanning](docs/planning-2026-12-28-to-2027-01-01.md) en [recepten kerstperiode](docs/recepten-kerstperiode.md).
 
 ## Weer in de planner
 
