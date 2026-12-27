@@ -35,7 +35,6 @@ interface PinAttemptRow { failure_count: number; blocked_until: number | null; }
 
 const COOKIE_NAME = "__Host-regenboog_session";
 const MAX_JSON_BYTES = 1_000_000;
-const LOGIN_WINDOW_SECONDS = 900;
 const MAX_FAILED_ATTEMPTS = 5;
 const LOGIN_BLOCK_SECONDS = 900;
 const MIN_SECRET_LENGTH = 32;
