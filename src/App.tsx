@@ -748,10 +748,10 @@ function CloudPlannerApp() {
       <CloudGate>
         <p className="cloud-gate-eyebrow">EENMALIGE OVERZET</p>
         <h1>Planning koppelen</h1>
-        <p>De gedeelde database is nog leeg. Exporteer eerst in de oude Keukenplanner via Tools → Back-upbeheer een JSON-back-up en laad dat bestand hier in.</p>
+        <p>Je hoeft geen eerder gemaakte back-up te hebben. Open de oude Keukenplanner op hetzelfde apparaat en in dezelfde browser waarin je huidige planning staat. Ga daar naar Tools → Back-upbeheer en kies Download back-up (.json). Daarmee maak je nu een export van je bestaande browserplanning. Selecteer dat bestand hier; het origineel blijft bewaard.</p>
         <div className="cloud-import-actions">
           <button className="button button-primary" type="button" disabled={busy} onClick={() => fileInputRef.current?.click()}>
-            {busy ? "Back-up controleren…" : "Kies planner-back-up (.json)"}
+            {busy ? "Back-up controleren…" : "Selecteer de zojuist gedownloade export (.json)"}
           </button>
           <input ref={fileInputRef} className="cloud-file-input" type="file" accept="application/json,.json" onChange={handleImport} />
         </div>
@@ -1048,7 +1048,7 @@ function PlannerWorkspace({ data, setData }: {
     link.href = url;
     link.download = "regenbooggroep-keukenplanner-backup.json";
     link.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
   }
 
   function importBackup(event: ChangeEvent<HTMLInputElement>) {
@@ -1306,7 +1306,7 @@ function BackupTools({
       <PageTitle eyebrow="TOOLS · GEGEVENSBEHEER" title="Back-up" copy="Download een reservekopie of zet een eerder opgeslagen keukenplanning terug." />
       <section className="panel">
         <div className="section-heading"><div><p className="eyebrow">LOKALE GEGEVENS</p><h3>Back-up beheren</h3></div></div>
-        <p className="panel-copy">De planning wordt op dit moment in deze browser bewaard. Maak regelmatig een back-up voordat je op een ander apparaat verdergaat.</p>
+        <p className="panel-copy">De planning wordt op dit moment in deze browser bewaard. Met de knop hieronder download je een JSON van de actuele planning op dit apparaat. Voor een eerste overstap hoef je dus geen eerder back-upbestand te hebben: exporteer nu en importeer dat bestand in de gedeelde planner. De lokale planning blijft hier gewoon bewaard.</p>
         <div className="backup-actions">
           <button className="button button-primary" onClick={onExport}>Download back-up (.json)</button>
           <label className="button button-quiet backup-import-button">Back-up terugzetten<input type="file" accept="application/json,.json" onChange={onImport} /></label>
