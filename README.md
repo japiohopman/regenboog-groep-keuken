@@ -31,7 +31,7 @@ Voor de Cloudflare Worker-versie:
 Copy-Item .dev.vars.example .dev.vars
 notepad .dev.vars
 npm.cmd install
-npx npx cf d1 migrations apply 6910f533-ecb1-4402-9aa8-0dab054ed3c9 --local
+npx cf d1 migrations apply 6910f533-ecb1-4402-9aa8-0dab054ed3c9 --local
 npm.cmd run dev
 ```
 
