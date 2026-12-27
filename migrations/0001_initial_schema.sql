@@ -2,8 +2,6 @@
 -- Cloudflare D1 (SQLite). This database must be created with jurisdiction = 'eu'.
 -- Do not put HACCP or other regulated food-safety records in these operational tables.
 
-PRAGMA foreign_keys = ON;
-
 CREATE TABLE IF NOT EXISTS planning_periods (
   id TEXT PRIMARY KEY NOT NULL,
   name TEXT NOT NULL,

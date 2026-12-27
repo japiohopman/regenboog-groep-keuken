@@ -25,3 +25,5 @@ jobs:
         run: npm run build
       - name: Build Cloudflare Worker
         run: npm run build:worker
+      - name: Apply D1 migrations to a local test database
+        run: cf d1 migrations apply 6910f533-ecb1-4402-9aa8-0dab054ed3c9 --local
