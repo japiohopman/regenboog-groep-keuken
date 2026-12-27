@@ -2676,3 +2676,104 @@ h1 { margin-bottom:8px; font-size:clamp(26px,3vw,36px); font-weight:800; }
   font-size: 10px;
   line-height: 1.55;
 }
+
+
+@media (max-width: 650px) {
+  .tool-window[data-tool-id="kitchen-tools-workspace"] {
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  .tool-window[data-tool-id="kitchen-tools-workspace"] .tool-window-titlebar {
+    min-height: 58px;
+    padding: max(8px, env(safe-area-inset-top)) 12px 8px;
+    cursor: default;
+    touch-action: auto;
+  }
+  .tool-window-back {
+    display: inline-flex;
+    min-height: 40px;
+  }
+  .tool-window-titlebar > strong {
+    flex: 1;
+    font-size: 12px;
+  }
+  .tool-window-actions button:first-child { display: none; }
+  .tool-window-actions button:last-child {
+    width: 40px;
+    height: 40px;
+    font-size: 23px;
+  }
+  .tool-window-body {
+    flex: 1;
+    padding: 12px 12px max(18px, env(safe-area-inset-bottom));
+  }
+  .tool-mode-switcher {
+    position: sticky;
+    top: -12px;
+    z-index: 3;
+    margin: -2px -2px 0;
+    padding: 2px 2px 9px;
+    background: #fff;
+  }
+  .tool-mode-button {
+    min-width: 72px;
+    min-height: 58px;
+    font-size: 9px;
+  }
+  .tool-calc { gap: 13px; }
+  .tool-calc-intro { gap: 10px; }
+  .tool-calc-icon {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+    border-radius: 12px;
+    font-size: 21px;
+  }
+  .tool-calc-intro h2 { font-size: 18px; }
+  .tool-calc-intro p:last-child { font-size: 11px; }
+  .tool-input-grid,
+  .tool-conversion-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .tool-field { font-size: 10px; }
+  .tool-field > input,
+  .tool-field > select,
+  .tool-input-with-unit input {
+    min-height: 45px;
+    font-size: 16px;
+  }
+  .tool-result-panel {
+    flex-direction: column;
+    gap: 13px;
+    padding: 15px;
+  }
+  .tool-result-details {
+    min-width: 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 14px;
+    padding: 10px 0 0;
+    border-top: 1px solid #dce7dc;
+    border-left: 0;
+  }
+  .tool-empty-result { padding: 12px; }
+  .tool-hint { font-size: 10px; }
+}
+
+@media (max-width: 380px) {
+  .tool-window-back { padding: 4px 7px; }
+  .tool-window-titlebar > strong { font-size: 11px; }
+  .tool-input-grid,
+  .tool-conversion-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tool-mode-button { transition: none; }
+}
