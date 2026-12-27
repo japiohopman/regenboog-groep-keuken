@@ -15,7 +15,7 @@ import {
 import type { AppState, DailyPlan, Ingredient, IngredientScope, PlanningPeriod } from "./types";
 import PlanningPeriodManager from "./components/PlanningPeriodManager";
 import type { CreatePlanningPeriodInput } from "./components/PlanningPeriodManager";
-import CustomIcon from "./components/CustomIcon";
+import AppIcon, { type AppIconName } from "./components/AppIcon";
 import { getShoppingCategoryIcon, SHOPPING_CATEGORY_SUGGESTIONS } from "./lib/shoppingCategories";
 import WeatherWidget from "./components/WeatherWidget";
 import CalculatorWidget from "./components/CalculatorWidget";
@@ -48,12 +48,12 @@ type Tab = "dashboard" | "planning" | "shopping" | "prep" | "tools";
 type ToolId = KitchenToolId;
 type PlannerView = "day" | "week" | "month";
 const STORAGE_KEY = "regenbooggroep-keukenplanner-v1";
-const tabs: { id: Tab; label: string; icon: string }[] = [
-  { id: "dashboard", label: "Overzicht", icon: "◫" },
-  { id: "planning", label: "Planner", icon: "▦" },
-  { id: "shopping", label: "Bestellijst", icon: "☷" },
-  { id: "prep", label: "Mise-en-place", icon: "✓" },
-  { id: "tools", label: "Tools", icon: "⚙" },
+const tabs: { id: Tab; label: string; icon: AppIconName }[] = [
+  { id: "dashboard", label: "Overzicht", icon: "overview" },
+  { id: "planning", label: "Planner", icon: "planner" },
+  { id: "shopping", label: "Bestellijst", icon: "shopping-list" },
+  { id: "prep", label: "Mise-en-place", icon: "mise-en-place" },
+  { id: "tools", label: "Tools", icon: "tools" },
 ];
 
 function downloadCsvFile(filename: string, rows: Array<Array<string | number>>) {
@@ -706,14 +706,14 @@ function App() {
                     });
                     setLauncherOpen((open) => !open);
                   }}>
-                  <span className="nav-icon" aria-hidden="true">{item.icon}</span><span>{item.label}</span>
+                  <span className="nav-icon" aria-hidden="true"><AppIcon name={item.icon} size={18} /></span><span>{item.label}</span>
                 </button>
 
               </div>
             ) : (
               <button key={item.id} type="button" className={tab === item.id ? "nav-item active" : "nav-item"}
                 onClick={() => { setTab(item.id); setLauncherOpen(false); }}>
-                <span className="nav-icon" aria-hidden="true">{item.icon}</span><span>{item.label}</span>
+                <span className="nav-icon" aria-hidden="true"><AppIcon name={item.icon} size={18} /></span><span>{item.label}</span>
               </button>
             ))}
           </nav>
@@ -880,9 +880,9 @@ function Dashboard({
         <section className="panel">
           <div className="section-heading"><div><p className="eyebrow">SNEL NAAR</p><h3>Dagelijks werk</h3></div></div>
           <div className="dashboard-quick-links">
-            <button type="button" onClick={onOpenPlanning}><span aria-hidden="true">▦</span><strong>Dagplanning</strong><small>Menu's en ingrediënten</small></button>
-            <button type="button" onClick={onOpenShopping}><span aria-hidden="true">☷</span><strong>Bestellijst</strong><small>Ingrediënten en inkoop</small></button>
-            <button type="button" onClick={onOpenPrep}><span aria-hidden="true">✓</span><strong>Mise-en-place</strong><small>Voorbereiding en taken</small></button>
+            <button type="button" onClick={onOpenPlanning}><span className="dashboard-quick-link-icon" aria-hidden="true"><AppIcon name="planner" size={27} /></span><strong>Dagplanning</strong><small>Menu's en ingrediënten</small></button>
+            <button type="button" onClick={onOpenShopping}><span className="dashboard-quick-link-icon" aria-hidden="true"><AppIcon name="shopping-list" size={27} /></span><strong>Bestellijst</strong><small>Ingrediënten en inkoop</small></button>
+            <button type="button" onClick={onOpenPrep}><span className="dashboard-quick-link-icon" aria-hidden="true"><AppIcon name="mise-en-place" size={27} /></span><strong>Mise-en-place</strong><small>Voorbereiding en taken</small></button>
           </div>
         </section>
       </div>
@@ -1300,7 +1300,7 @@ function Planning({
             </>
           ) : (
             <section className="empty-state planner-empty-state">
-              <span className="empty-icon">▦</span>
+              <span className="empty-icon" aria-hidden="true"><AppIcon name="planner" size={36} /></span>
               <h4>{dateOutsidePeriod ? "Buiten deze planningsperiode" : "Geen dagplanning beschikbaar"}</h4>
               <p>{dateOutsidePeriod
                 ? `${formatDate(calendarDate, { weekday: "long", day: "numeric", month: "long", year: "numeric" })} valt buiten ${activePeriod.name}. Deze planning loopt van ${periodRangeLabel}. Selecteer een andere planning of maak een nieuwe periode aan via het blok hierboven.`
@@ -1504,7 +1504,7 @@ function ShoppingList({
             : `Deze lijst bevat de maaltijden voor ${SLIGRO_ORDER_GROUPS.find((group) => group.id === selectedGroup)?.mealWindow ?? ""}.`}
         </p>
         {rows.length === 0 ? (
-          <div className="empty-state"><span className="empty-icon">☷</span><h4>De bestellijst is nog leeg</h4>
+          <div className="empty-state"><span className="empty-icon" aria-hidden="true"><AppIcon name="shopping-list" size={36} /></span><h4>De bestellijst is nog leeg</h4>
             <p>Open een dag in de dagplanning en voeg ingrediënten toe met gram per persoon. De benodigde kilo's verschijnen hier automatisch.</p>
             <button className="button button-primary" onClick={() => onOpenDay(days[0].date)}>Ingrediënten invoeren</button>
           </div>
@@ -1516,7 +1516,7 @@ function ShoppingList({
                 <strong>{item.name}</strong>
                 <div className="shopping-category-cell">
                   {getShoppingCategoryIcon(item.category) ? (
-                    <CustomIcon name={getShoppingCategoryIcon(item.category)!} size={30} />
+                    <AppIcon name={getShoppingCategoryIcon(item.category)!} size={30} />
                   ) : null}
                   <span>{item.category || "Overig"}</span>
                 </div>
