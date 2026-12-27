@@ -15,7 +15,7 @@ De huidige GitHub Pages-versie bewaart planningen lokaal in de browser. Wijzigin
 
 De migratie is uitgewerkt in [issue #28](https://github.com/japiohopman/regenboog-groep-keuken/issues/28) en [de architectuurdocumentatie](docs/architecture.md). De afzonderlijke D1-database `regenboog-keukenplanner` is aangemaakt met EU-jurisdictie. De database is nog leeg en wordt nog niet door de planner gebruikt.
 
-De bestaande Pages-versie blijft beschikbaar totdat de Worker/API, PIN-sessies, gecontroleerde gegevensimport en synchronisatie op meerdere apparaten zijn getest. Exporteer en bewaar de huidige planning; wis de browsergegevens niet tijdens deze migratie.
+De bestaande Pages-versie blijft beschikbaar totdat de Worker/API, PIN-sessies, gecontroleerde gegevensimport en synchronisatie op meerdere apparaten zijn getest. Je hoeft geen oud JSON-bestand te hebben: open de huidige Pages-planner op hetzelfde apparaat en in dezelfde browser waarin de planning staat. Ga naar Tools → Back-upbeheer → Download back-up (.json). Daarmee maak je nu een export van de bestaande planning. Bewaar dit bestand en wis de browsergegevens niet tijdens de migratie.
 
 ## Lokaal starten
 
@@ -70,7 +70,7 @@ npm.cmd run build:worker
 npm.cmd run deploy:worker
 ```
 
-De productie-Worker wordt pas de hoofdversie nadat de API, import van de bestaande JSON-back-up, synchronisatie op meerdere apparaten en gelijktijdige bewerking zijn getest. De GitHub Pages-versie blijft tot die tijd bestaan.
+De productie-Worker wordt pas de hoofdversie nadat de API, import van de zojuist gemaakte JSON-export, synchronisatie op meerdere apparaten en gelijktijdige bewerking zijn getest. De GitHub Pages-versie blijft tot die tijd bestaan.
 
 ## Keukenafspraken (eerste uitgangspunten)
 
