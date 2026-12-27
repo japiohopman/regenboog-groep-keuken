@@ -2289,3 +2289,178 @@ h1 { margin-bottom:8px; font-size:clamp(26px,3vw,36px); font-weight:800; }
     bottom: calc(76px + env(safe-area-inset-bottom));
   }
 }
+
+/* Weer in de header: compacte, ondersteunende strook */
+.weather-header-panel {
+  grid-template-columns: 108px minmax(0, 1fr);
+  gap: 8px;
+  margin-top: 3px;
+  padding: 3px 0 4px;
+}
+
+.weather-header-panel .weather-panel-head {
+  gap: 3px;
+}
+
+.weather-header-panel .weather-heading-copy {
+  gap: 2px;
+}
+
+.weather-header-panel .weather-panel-head .eyebrow {
+  font-size: 8px;
+  letter-spacing: .7px;
+}
+
+.weather-header-panel .weather-updated {
+  font-size: 7px;
+}
+
+.weather-header-forecast {
+  gap: 4px;
+}
+
+.weather-header-forecast .weather-strip-day,
+.weather-header-forecast .weather-strip-day.is-today {
+  min-width: 72px;
+  min-height: 42px;
+  flex: 1 1 0;
+  gap: 5px;
+  padding: 3px 6px;
+  border-color: #e8eee7;
+  border-radius: 7px;
+  background: #fbfcfa;
+}
+
+.weather-header-forecast .weather-strip-icon,
+.weather-header-forecast .weather-strip-day.is-today .weather-strip-icon,
+.weather-header-forecast .weather-no-icon,
+.weather-header-forecast .weather-strip-day.is-today .weather-no-icon {
+  width: 30px;
+  height: 30px;
+  flex-basis: 30px;
+}
+
+.weather-header-forecast .weather-strip-copy {
+  gap: 1px;
+}
+
+.weather-header-forecast .weather-strip-day-label {
+  font-size: 8px;
+}
+
+.weather-header-forecast .weather-strip-temperatures strong,
+.weather-header-forecast .weather-strip-no-data,
+.weather-header-forecast .weather-strip-day.is-today .weather-strip-temperatures strong,
+.weather-header-forecast .weather-strip-day.is-today .weather-strip-no-data {
+  font-size: 12px;
+}
+
+.weather-header-forecast .weather-strip-temperatures small {
+  font-size: 9px;
+}
+
+.weather-header-forecast .weather-rain,
+.weather-header-forecast .weather-strip-current {
+  display: none;
+}
+
+.weather-header-forecast .weather-frost-marker {
+  top: 2px;
+  right: 3px;
+  font-size: 9px;
+}
+
+@media (max-width: 650px) {
+  .weather-header-panel {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 7px;
+    margin-top: 3px;
+    padding: 3px 0 4px;
+  }
+
+  .weather-header-panel .weather-panel-head {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 3px;
+  }
+
+  .weather-header-panel .weather-heading-copy {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .weather-header-panel .weather-panel-head .eyebrow {
+    font-size: 7px;
+    letter-spacing: .5px;
+  }
+
+  .weather-header-panel .weather-updated {
+    font-size: 6px;
+  }
+
+  .weather-header-forecast {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 3px;
+    overflow: visible;
+  }
+
+  .weather-header-forecast .weather-strip-day,
+  .weather-header-forecast .weather-strip-day.is-today {
+    min-width: 0;
+    min-height: 44px;
+    width: auto;
+    flex: none;
+    flex-direction: column;
+    justify-content: center;
+    gap: 1px;
+    padding: 2px 1px;
+    border-radius: 6px;
+  }
+
+  .weather-header-forecast .weather-strip-icon,
+  .weather-header-forecast .weather-strip-day.is-today .weather-strip-icon,
+  .weather-header-forecast .weather-no-icon,
+  .weather-header-forecast .weather-strip-day.is-today .weather-no-icon {
+    width: 21px;
+    height: 21px;
+    flex-basis: 21px;
+  }
+
+  .weather-header-forecast .weather-strip-copy {
+    flex: 0 1 auto;
+    align-items: center;
+    gap: 1px;
+    text-align: center;
+  }
+
+  .weather-header-forecast .weather-strip-day-label {
+    align-self: center;
+    font-size: 7px;
+  }
+
+  .weather-header-forecast .weather-strip-temperatures {
+    justify-content: center;
+    gap: 3px;
+  }
+
+  .weather-header-forecast .weather-strip-temperatures strong,
+  .weather-header-forecast .weather-strip-no-data,
+  .weather-header-forecast .weather-strip-day.is-today .weather-strip-temperatures strong,
+  .weather-header-forecast .weather-strip-day.is-today .weather-strip-no-data {
+    font-size: 9px;
+  }
+
+  .weather-header-forecast .weather-strip-temperatures small {
+    font-size: 8px;
+  }
+
+  .weather-header-forecast .weather-frost-marker {
+    top: 1px;
+    right: 2px;
+    font-size: 7px;
+  }
+}
+
