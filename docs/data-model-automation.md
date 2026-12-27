@@ -127,12 +127,14 @@ Receptvarianten voor de reguliere en aparte maaltijd moeten expliciet aan een re
 
 **planned_dishes**
 - Eén of meer gerechten op een dag, bijvoorbeeld reguliere maaltijd, aparte maaltijd, bijgerecht of dessert.
-- Geselecteerde receptversie (optioneel voor een vrij ingevoerd gerecht), geplande porties, naam-/receptsnapshot en status.
+- Geselecteerde receptversie (optioneel voor een vrij ingevoerd gerecht), verwacht aantal porties, eventuele productiemarge, berekend productieaantal, naam-/receptsnapshot en status.
+- Verwachte porties en marge blijven afzonderlijke waarden; het productieaantal is de uitkomst van de rekenmotor. Zo wordt een marge niet aangezien voor extra bezoekers of dubbel bij de inkoop opgeteld.
 
 **planned_dish_ingredients**
-- De voor deze geplande maaltijd berekende hoeveelheden per ingrediënt.
+- De voor deze geplande maaltijd berekende hoeveelheden per ingrediënt, gebaseerd op het productieaantal.
 - Verwijst waar mogelijk naar de gebruikte receptregel, maar bewaart ook de concrete hoeveelheid en eenheid van deze planning.
 - Handmatige aanpassingen zijn expliciet gemarkeerd; de oorspronkelijke berekende hoeveelheid blijft inzichtelijk.
+- De rekenmotor verwerkt de marge precies één keer via het productieaantal; de ingrediënt- en bestelhoeveelheden tellen die marge niet nogmaals op.
 
 **prep_tasks**
 - Mise-en-place-taken gekoppeld aan een dag en waar zinvol aan een specifiek gerecht.
@@ -147,9 +149,11 @@ Dit model vervangt op termijn het huidige patroon waarin ingrediënten direct al
 - Wijzigingen in normen zijn traceerbaar; oude berekeningen blijven te verklaren.
 
 **service_profiles**
-- De aantallen voor reguliere en aparte groepen, inclusief eventuele scenario's zoals koude dagen.
-- Dagafwijkingen worden als expliciete configuratie opgeslagen, niet verstopt in code.
-- De huidige uitgangspunten (82 regulier + 28 apart, vorstscenario 222 + 28 en op zaterdag geen aparte groep) zijn voorbeelden die eerst als actuele keukenafspraken bevestigd moeten worden.
+- Leg per groep de verwachte porties en eventuele productiemarge afzonderlijk vast, inclusief scenario's zoals koude dagen.
+- Een marge kan een vast aantal porties of een percentage zijn. De toepasselijke regel en eventuele dagafwijking zijn expliciete configuratie, geen verborgen code.
+- De rekenmotor berekent hieruit het productieaantal. Dat productieaantal wordt gebruikt voor receptopschaling en inkoop; de verwachte porties en marge blijven daarnaast zichtbaar.
+- **Bevestigde invoer voor de werkweek 28 december 2026 t/m 1 januari 2027:** regulier 75 verwachte porties + 7 porties marge = 82 reguliere productieporties; aparte groep 28 porties; totaal 110 te bereiden porties. De marge geldt in deze afspraak voor de reguliere groep.
+- Andere profielen, waaronder het koude-dagprofiel en de zaterdagafwijking, blijven afzonderlijke instellingen en moeten los van deze weekbevestiging worden gevalideerd.
 
 **portion_profiles** en **portion_profile_components**
 - Serveerrichtlijnen zoals eiwitcomponent, groente en zetmeel, met hoeveelheid en eenheid per persoon.
@@ -177,7 +181,7 @@ Een latere prijswijziging bij de leverancier mag een eerder bevestigde bestelron
 
 De rekenmotor komt in een zelfstandige TypeScript-domeinlaag, los van React, Worker-handlers en D1-query's. De eerste functies zijn:
 
-1. **ServingsResolver:** bepaalt het aantal porties op basis van de gekozen serviceprofielinstellingen, weekdag en eventueel een expliciet gekozen scenario.
+1. **ServingsResolver:** bepaalt per groep de verwachte porties, toepasselijke marge en het productieaantal op basis van de gekozen serviceprofielinstellingen, weekdag en eventueel een expliciet gekozen scenario. De uitkomst houdt deze drie waarden afzonderlijk bij.
 2. **RecipeScaler:** schaalt receptregels op basis van de basisopbrengst en gewenste porties.
 3. **UnitConverter:** converteert binnen dezelfde dimensie via vaste basiseenheden en tussen volume en massa alleen met een passende ingrediëntspecifieke conversie.
 4. **IngredientAggregator:** voegt benodigde hoeveelheden van hetzelfde canonieke ingrediënt samen over de geselecteerde kookdagen.
@@ -204,7 +208,7 @@ Automatisering doet voorstellen, maar mag geen onverwachte wijzigingen veroorzak
 
 ## 6. Voorbeeld van de volledige keten
 
-Een geplande maaltijd gebruikt een recept voor 10 porties. De medewerker plant 110 porties.
+Een geplande maaltijd gebruikt een recept voor 10 porties. De medewerker plant 110 productieporties: 82 regulier (75 verwacht + 7 marge) en 28 apart.
 
 1. De RecipeScaler schaalt alle receptingrediënten met factor 11.
 2. De UnitConverter zet waar nodig hoeveelheden om naar de canonieke inkoopeenheid.
@@ -214,7 +218,7 @@ Een geplande maaltijd gebruikt een recept voor 10 porties. De medewerker plant 1
 6. De CostCalculator toont het geschatte bedrag en eventueel het verschil tussen verbruik en aangekochte voorraad.
 7. De medewerker controleert het bestelconcept en bevestigt het.
 
-Een voorbeeld: bij 110 personen en een ingestelde rijstnorm van 66,7 g per persoon is circa 7,34 kg droge rijst nodig. Bij een gekozen verpakking van 5 kg adviseert de app twee zakken. De gebruikte norm, productkeuze en verpakking blijven zichtbaar en aanpasbaar.
+Een voorbeeld: bij 110 te bereiden porties (82 regulier inclusief 7 marge en 28 apart) en een ingestelde rijstnorm van 66,7 g per portie is circa 7,34 kg droge rijst nodig als beide groepen hetzelfde rijstgerecht eten. Bij een gekozen verpakking van 5 kg adviseert de app twee zakken. De gebruikte norm, productkeuze en verpakking blijven zichtbaar en aanpasbaar.
 
 ## 7. Relatie met het huidige prototype
 
