@@ -436,11 +436,21 @@ function App() {
 
   useEffect(() => {
     if (!launcherOpen) return;
+
+    // The full-screen mobile Tools layer should not move the planner underneath it.
+    const lockPageScroll = window.matchMedia("(max-width: 650px)").matches;
+    const previousBodyOverflow = document.body.style.overflow;
+    if (lockPageScroll) document.body.style.overflow = "hidden";
+
     function handleLauncherEscape(event: KeyboardEvent) {
       if (event.key === "Escape") setLauncherOpen(false);
     }
     window.addEventListener("keydown", handleLauncherEscape);
-    return () => window.removeEventListener("keydown", handleLauncherEscape);
+
+    return () => {
+      window.removeEventListener("keydown", handleLauncherEscape);
+      if (lockPageScroll) document.body.style.overflow = previousBodyOverflow;
+    };
   }, [launcherOpen]);
 
   useEffect(() => {
