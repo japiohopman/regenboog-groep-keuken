@@ -2778,3 +2778,21 @@ h1 { margin-bottom:8px; font-size:clamp(26px,3vw,36px); font-weight:800; }
 @media (prefers-reduced-motion: reduce) {
   .tool-mode-button { transition: none; }
 }
+
+
+/* Portal layers live directly under body, outside transformed/fixed navigation shells. */
+.tools-launcher-menu-portal {
+  position: fixed;
+  right: auto;
+  z-index: 2300;
+}
+
+@media (max-width: 650px) {
+  .tools-launcher-menu-portal {
+    inset: 0 !important;
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+  }
+}
