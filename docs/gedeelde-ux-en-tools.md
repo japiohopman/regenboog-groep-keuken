@@ -1,7 +1,7 @@
 # Gedeelde UX- en Tools-ervaring voor de twee keukenapps
 
 **Status:** ontwerpafspraak / startpunt voor implementatie  
-**Versie:** 1.0 — 27 december 2026  
+**Versie:** 1.1 — 27 december 2026  
 **Betrokken apps:** Regenboog Groep Keukenplanner en Buurtboerderij Keukenassistent
 
 Dit document legt het gezamenlijke interactieconcept vast. Beide apps blijven zelfstandige applicaties met een eigen identiteit, navigatie-inhoud, gegevensopslag en toegangscontrole. We delen waar dat voordeel geeft de mobiele interactie, Tools-presentatie en rekenafspraken.
@@ -24,18 +24,21 @@ Dit document legt het gezamenlijke interactieconcept vast. Beide apps blijven ze
 
 De volledige schermlaag respecteert safe areas, mobiel toetsenbord, interne scroll, toegankelijke focus en touch-bediening. Dit is geen desktopwidget die op mobiel wordt verkleind.
 
-### Desktop — launcher plus draggable widget
-1. Tools opent vanuit een compact launcher-/popovermenu met hetzelfde iconenstelsel en dezelfde toolnamen.
-2. Een gekozen tool opent als een zwevend venster in calculatorstijl.
-3. De vensters zijn via de titelbalk versleepbaar, blijven binnen het zichtbare scherm en kunnen naar voren worden gehaald, geminimaliseerd en gesloten.
-4. De gebruiker kan tijdens een berekening de planner, recepten of bestellijst blijven gebruiken.
-5. Widgetposities mogen lokaal in de browser worden onthouden. Berekeningen en resultaten worden niet stilzwijgend als operationele planningsdata opgeslagen.
+### Desktop — één draggable calculator-widget
+1. Tools opent een compacte launcher-/popover. De gebruiker kiest daar een tool of opent de gewone rekenmachine.
+2. Er is **één zwevende calculator-widget**, geen stapel losse calculators.
+3. De widget is via de titelbalk versleepbaar, blijft binnen het zichtbare scherm en kan naar voren worden gehaald, geminimaliseerd en gesloten.
+4. Binnen dezelfde widget wisselt de gebruiker van modus: gewone rekenmachine, hoeveelheden, pasta, rijst, aardappelen of eenheden/conversies.
+5. Bij het wisselen van modus blijft de widget op dezelfde plek en behoudt hij waar zinvol de invoer. Er ontstaan geen extra vensters.
+6. De hoofdapp blijft bruikbaar naast de widget. Widgetpositie mag lokaal in de browser worden onthouden.
+
+De mobiele toolraster en desktopwidget gebruiken dezelfde toolcatalogus en rekenlogica, maar een andere presentatie.
 
 ## 3. Eerste toolcatalogus
 
 De eerste beoogde gereedschappen zijn:
 
-| Tool | Gedrag |
+| Tool / modus | Gedrag |
 |---|---|
 | Gewone rekenmachine | Algemene rekenbewerkingen en resultaatgeschiedenis |
 | Portie-/hoeveelheidscalculator | Personen, hoeveelheid per persoon en totaal |
@@ -63,7 +66,7 @@ De catalogus blijft uitbreidbaar. Toon uitsluitend tools die echt werken; geen d
 Houd drie verantwoordelijkheden uit elkaar:
 
 1. **Toolcatalogus:** stabiele tool-ID, naam, icoon, korte beschrijving en beschikbare component.
-2. **Presentatielaag:** mobiel full-screen Tools-raster en toolweergave; desktop launcher en draggable vensters.
+2. **Presentatielaag:** mobiel full-screen Tools-raster en toolweergave; desktop één calculator-widget met moduswisselaar.
 3. **Rekenlogica:** onafhankelijke, testbare berekeningen zonder UI- of opslagafhankelijkheid.
 
 Begin met een kleine, geteste set. Introduceer pas een apart gedeeld npm-package of een monorepo wanneer de contracten en formules stabiel zijn. Vermijd nu extra deployment- en releasecomplexiteit. Houd de rekenregels in beide projecten gelijk en test ze met dezelfde voorbeelden.
@@ -80,17 +83,17 @@ Begin met een kleine, geteste set. Introduceer pas een apart gedeeld npm-package
 ## 7. Implementatiefasering
 
 1. Bestaande sterke punten behouden en als UX-contract vastleggen.
-2. Regenboog: bestaande rekenmachine en draggable widgets uitbreiden naar de volledige gedeelde toolcatalogus en de mobiele Tools-laag verfijnen.
-3. Buurtboerderij: Tools toevoegen aan de bestaande mobile-first navigatie en het full-screen mobiele Tools-overzicht realiseren.
-4. De desktop launcher en draggable widgetervaring in beide apps op dezelfde manier afronden.
-5. Formules, conversies en gedrag testen met dezelfde testgevallen in beide repositories.
+2. Buurtboerderij: Tools toevoegen aan de bestaande mobile-first navigatie; dezelfde panelcomponent gebruiken voor de full-screen mobiele toolweergave en de draggable desktopcalculator.
+3. Regenboog: de huidige calculator-/widgetbasis ombouwen naar één desktopcalculator met moduswisselaar; de mobiele navigatie en schermvullende Tools-laag afmaken.
+4. Dezelfde gedeelde rekenlogica en toolcatalogus in beide apps afronden.
+5. Formules, conversies en responsive gedrag in beide apps testen.
 6. Pas daarna evalueren of een gedeeld codepackage zinvol is.
 
 ## 8. Acceptatiecriteria
 
 - Mobiel: Tools is bereikbaar via de hoofdnavigatie, opent schermvullend en bewaart de onderliggende app-context.
 - Mobiel: eerst een iconenoverzicht, daarna een schermvullende tool met duidelijke terugnavigatie.
-- Desktop: dezelfde tool opent als versleepbare calculatorachtige widget; de hoofdapp blijft bruikbaar.
+- Desktop: één versleepbare calculator-widget; wisselen van modus maakt geen extra venster.
 - Beide apps tonen dezelfde tools, namen, rekenregels en uitkomsten.
 - Elke uitkomst toont relevante eenheden, personen-aantal en aannames.
 - Cups-conversies zijn ingrediëntspecifiek.
