@@ -2045,3 +2045,247 @@ h1 { margin-bottom:8px; font-size:clamp(26px,3vw,36px); font-weight:800; }
     font-size: 12px;
   }
 }
+
+
+/* Mobile-first navigation and app-like Tools launcher */
+.tools-launcher-menu {
+  width: 340px;
+  padding: 12px;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+.tools-launcher-menu-heading {
+  grid-column: 1 / -1;
+  min-height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.tools-launcher-menu-heading .tools-launcher-heading {
+  margin: 4px 8px;
+}
+.tools-launcher-close {
+  width: 34px !important;
+  min-height: 34px;
+  padding: 0 !important;
+  justify-content: center;
+  border: 1px solid #e6ece5 !important;
+  border-radius: 9px !important;
+  color: #647568 !important;
+  background: #f7faf6 !important;
+  font-size: 21px !important;
+}
+.tools-launcher-menu button.tool-launcher-item {
+  min-width: 0;
+  min-height: 108px;
+  padding: 12px 10px;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 8px;
+  border: 1px solid #e2e9e1;
+  border-radius: 12px;
+  background: #fff;
+}
+.tools-launcher-menu button.tool-launcher-item:hover {
+  border-color: #bed4c1;
+  background: #f7faf6;
+}
+.tools-launcher-menu button.tool-launcher-item > span:first-child {
+  width: 38px;
+  height: 38px;
+  flex-basis: 38px;
+  border-radius: 11px;
+  font-size: 20px;
+}
+.tools-launcher-menu button.tool-launcher-item > span:last-child {
+  gap: 4px;
+}
+.tools-launcher-menu button.tool-launcher-item strong {
+  font-size: 11px;
+}
+.tools-launcher-menu button.tool-launcher-item small {
+  font-size: 9px;
+  line-height: 1.35;
+}
+.tools-launcher-menu .tools-launcher-divider {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.tools-launcher-menu button.tool-launcher-item-backup {
+  min-height: 54px;
+  grid-column: 1 / -1;
+  align-items: center;
+  flex-direction: row;
+  padding: 8px 10px;
+}
+.tools-launcher-menu button.tool-launcher-item-backup > span:first-child {
+  width: 32px;
+  height: 32px;
+  flex-basis: 32px;
+  font-size: 16px;
+}
+.tools-launcher-menu button.tool-launcher-item-backup > span:last-child {
+  flex-direction: column;
+}
+
+@media (max-width: 650px) {
+  /* Main navigation becomes a fixed thumb-friendly bottom bar. */
+  .app-shell {
+    padding-bottom: calc(72px + env(safe-area-inset-bottom));
+  }
+  .topbar-main .main-nav {
+    position: fixed;
+    z-index: 1300;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    max-width: none;
+    min-height: 68px;
+    margin: 0;
+    padding: 7px 5px calc(7px + env(safe-area-inset-bottom));
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 3px;
+    border: 0;
+    border-top: 1px solid #e3eae3;
+    border-radius: 0;
+    background: rgba(255,255,255,.97);
+    box-shadow: 0 -7px 24px rgba(27, 52, 39, .07);
+    backdrop-filter: blur(14px);
+    overflow: visible;
+  }
+  .topbar-main .main-nav > .nav-item,
+  .topbar-main .main-nav > .tools-launcher-wrap {
+    min-width: 0;
+    width: 100%;
+    min-height: 52px;
+    margin: 0;
+  }
+  .topbar-main .main-nav > .nav-item,
+  .topbar-main .main-nav > .tools-launcher-wrap > .nav-item {
+    min-width: 0;
+    min-height: 52px;
+    padding: 5px 2px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 4px;
+    border: 0;
+    border-radius: 10px;
+    font-size: 9px;
+    line-height: 1.1;
+    white-space: normal;
+    text-align: center;
+  }
+  .topbar-main .main-nav .nav-icon {
+    display: inline-flex;
+    font-size: 17px;
+    line-height: 1;
+  }
+  .topbar-main .main-nav > .nav-item.active,
+  .topbar-main .main-nav > .tools-launcher-wrap > .nav-item.active {
+    background: #e8f2eb;
+    color: #205a3a;
+  }
+
+  /* Tools becomes a full-screen app-like icon grid. */
+  .tools-launcher-menu {
+    position: fixed;
+    z-index: 2300;
+    inset: 0;
+    width: 100vw;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    padding: max(16px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-content: start;
+    gap: 12px;
+    overflow-y: auto;
+    border: 0;
+    border-radius: 0;
+    background: #f6f8f6;
+    box-shadow: none;
+  }
+  .tools-launcher-menu-heading {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    min-height: 58px;
+    padding: 4px 0;
+    background: #f6f8f6;
+  }
+  .tools-launcher-menu-heading .tools-launcher-heading {
+    margin: 0;
+    font-size: 10px;
+  }
+  .tools-launcher-close {
+    width: 44px !important;
+    min-height: 44px;
+    border-radius: 12px !important;
+    font-size: 26px !important;
+  }
+  .tools-launcher-menu button.tool-launcher-item {
+    min-height: 132px;
+    padding: 15px 13px;
+    gap: 10px;
+    border-radius: 15px;
+    box-shadow: 0 3px 12px rgba(28, 54, 43, .04);
+  }
+  .tools-launcher-menu button.tool-launcher-item > span:first-child {
+    width: 46px;
+    height: 46px;
+    flex-basis: 46px;
+    border-radius: 13px;
+    font-size: 23px;
+  }
+  .tools-launcher-menu button.tool-launcher-item strong {
+    font-size: 12px;
+  }
+  .tools-launcher-menu button.tool-launcher-item small {
+    font-size: 10px;
+    line-height: 1.4;
+  }
+  .tools-launcher-menu button.tool-launcher-item-backup {
+    min-height: 68px;
+    flex-direction: row;
+  }
+
+  /* A selected calculator takes the complete mobile viewport. */
+  .tool-window {
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  .tool-window-titlebar {
+    min-height: 58px;
+    padding: max(8px, env(safe-area-inset-top)) 14px 8px;
+  }
+  .tool-window-titlebar > strong {
+    font-size: 13px;
+  }
+  .tool-window-actions button {
+    width: 40px;
+    height: 40px;
+    font-size: 22px;
+  }
+  .tool-window-body {
+    flex: 1;
+    padding: 15px 14px max(18px, env(safe-area-inset-bottom));
+  }
+  .tool-window-body .calculator-key {
+    min-height: 56px;
+  }
+  .minimized-tools-bar {
+    bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+}
