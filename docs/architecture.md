@@ -41,9 +41,9 @@ De eerste migratie staat in `migrations/0001_initial_schema.sql`.
 - `daily_plans`: menu, apart menu, maaltijdsoort, dessert, notities, rijstinstellingen en status per datum/periode.
 - `ingredients`: ingrediënten en hoeveelheden per persoon, gekoppeld aan een dag.
 - `prep_tasks`: mise-en-place-taken en afvinkstatus per dag.
+- `planner_sessions`: willekeurige sessietokens worden uitsluitend als HMAC-hash opgeslagen.
+- `pin_attempts`: rate-limit administratie op basis van een HMAC-afgeleide client/IP-sleutel; geen rauwe IP-adressen opslaan.
 - `menu_templates`: herbruikbare menu- en receptsjablonen. Deze tabel valt buiten de automatische opschoning van operationele daggegevens.
-
-De tabellen zijn gescheiden zodat operationele daggegevens na de bewaartermijn verwijderd kunnen worden zonder herbruikbare sjablonen of periode-instellingen kwijt te raken.
 
 ### Meerdere apparaten en gelijktijdige bewerking
 
@@ -64,7 +64,7 @@ De tabellen zijn gescheiden zodat operationele daggegevens na de bewaartermijn v
 ### Bewaartermijn en herstel
 
 - Operationele dagmenu's, ingrediënten, MEP-taken en notities worden verwijderd wanneer de kookdatum meer dan 30 dagen verstreken is.
-- Een dagelijkse Cloudflare Cron Trigger voert de opschoning uit. Verwijderen van een dag verwijdert via foreign-key-cascades ook de bijbehorende ingrediënten en taken.
+- Een dagelijkse Cloudflare Cron Trigger voert de opschoning uit. Foreign-key-cascades verwijderen de bijbehorende ingrediënten en taken.
 - Geen HACCP- of voedselveiligheidsregistraties in deze planningsdatabase.
 - Planningperioden, keukeninstellingen en expliciet bewaarde menu-/receptsjablonen blijven behouden.
 - Voor de migratie wordt de bestaande browserplanning eerst geëxporteerd en gecontroleerd geïmporteerd. De lokale gegevens blijven behouden totdat de gedeelde kopie is gecontroleerd en de gebruiker de migratie bevestigt.

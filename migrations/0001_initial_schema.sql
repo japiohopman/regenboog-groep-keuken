@@ -15,14 +15,19 @@ CREATE TABLE IF NOT EXISTS planning_periods (
   CHECK (start_date < end_date)
 );
 
+-- A single state row is inserted with revision 0. active_period_id is NULL
+-- until the first existing planning backup is imported.
 CREATE TABLE IF NOT EXISTS planner_state (
   id INTEGER PRIMARY KEY CHECK (id = 1),
   settings_json TEXT NOT NULL CHECK (json_valid(settings_json)),
-  active_period_id TEXT NOT NULL,
+  active_period_id TEXT,
   revision INTEGER NOT NULL DEFAULT 0 CHECK (revision >= 0),
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
   FOREIGN KEY (active_period_id) REFERENCES planning_periods(id)
 );
+
+INSERT OR IGNORE INTO planner_state (id, settings_json, active_period_id, revision)
+VALUES (1, '{}', NULL, 0);
 
 CREATE TABLE IF NOT EXISTS daily_plans (
   period_id TEXT NOT NULL,
@@ -76,6 +81,30 @@ CREATE TABLE IF NOT EXISTS prep_tasks (
 CREATE INDEX IF NOT EXISTS idx_prep_tasks_period_date
   ON prep_tasks(period_id, date, sort_order);
 
+-- Session tokens are random and stored only as an HMAC hash, never in clear text.
+CREATE TABLE IF NOT EXISTS planner_sessions (
+  token_hash TEXT PRIMARY KEY NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  expires_at INTEGER NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_planner_sessions_expires_at
+  ON planner_sessions(expires_at);
+
+-- IP addresses are never stored. client_hash is an HMAC derived with the
+-- separate APP_PIN_LIMITER_SECRET. Five failed attempts in a 15-minute window
+-- trigger a 15-minute block.
+CREATE TABLE IF NOT EXISTS pin_attempts (
+  client_hash TEXT PRIMARY KEY NOT NULL,
+  failure_count INTEGER NOT NULL DEFAULT 0 CHECK (failure_count >= 0),
+  window_started_at INTEGER NOT NULL,
+  blocked_until INTEGER,
+  updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_pin_attempts_updated_at
+  ON pin_attempts(updated_at);
+
 -- Reusable templates are intentionally independent of operational day cleanup.
 CREATE TABLE IF NOT EXISTS menu_templates (
   id TEXT PRIMARY KEY NOT NULL,
@@ -86,6 +115,7 @@ CREATE TABLE IF NOT EXISTS menu_templates (
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
--- The daily cleanup job will delete operational days older than 30 days.
+-- The daily cleanup job deletes operational days older than 30 days.
 -- Foreign-key cascades remove their ingredients and prep_tasks automatically.
--- menu_templates and planning_periods are not touched by this cleanup.
+-- planner_sessions and pin_attempts are cleaned separately; templates and
+-- planning_periods are not removed by operational retention.

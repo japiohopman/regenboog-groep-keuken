@@ -1,0 +1,4 @@
+# Local-only secrets for cf dev. Copy to .dev.vars and replace every value.
+APP_ACCESS_PIN=1234
+APP_SESSION_SECRET=replace-with-a-random-secret-at-least-32-characters
+APP_PIN_LIMITER_SECRET=replace-with-a-different-random-secret-at-least-32-characters

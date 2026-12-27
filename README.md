@@ -13,27 +13,63 @@ Een praktische, mobiele keukenplanner voor de dagelijkse maaltijden van de Regen
 
 De huidige GitHub Pages-versie bewaart planningen lokaal in de browser. Wijzigingen synchroniseren daarom nog niet tussen telefoons en computers.
 
-De migratie naar gedeelde opslag is uitgewerkt in [issue #28](https://github.com/japiohopman/regenboog-groep-keuken/issues/28) en [de architectuurdocumentatie](docs/architecture.md). De afzonderlijke D1-database `regenboog-keukenplanner` is aangemaakt met EU-jurisdictie. De database is nog leeg en wordt nog niet door de planner gebruikt.
+De migratie is uitgewerkt in [issue #28](https://github.com/japiohopman/regenboog-groep-keuken/issues/28) en [de architectuurdocumentatie](docs/architecture.md). De afzonderlijke D1-database `regenboog-keukenplanner` is aangemaakt met EU-jurisdictie. De database is nog leeg en wordt nog niet door de planner gebruikt.
 
 De bestaande Pages-versie blijft beschikbaar totdat de Worker/API, PIN-sessies, gecontroleerde gegevensimport en synchronisatie op meerdere apparaten zijn getest. Exporteer en bewaar de huidige planning; wis de browsergegevens niet tijdens deze migratie.
 
 ## Lokaal starten
 
-```bash
-npm install
-npm run dev
+Voor de bestaande GitHub Pages/client-only versie:
+
+```powershell
+npm.cmd run dev:pages
 ```
 
-Productiebouw:
+Voor de Cloudflare Worker-versie:
 
-```bash
-npm run build
-npm run preview
+```powershell
+Copy-Item .dev.vars.example .dev.vars
+notepad .dev.vars
+npm.cmd install
+npm.cmd run dev
 ```
 
-## Hosting
+Vul in `.dev.vars` een eigen viercijferige `APP_ACCESS_PIN` en twee afzonderlijke willekeurige secrets in. Genereer elke secret met:
 
-De GitHub Pages-workflow staat in `.github/workflows/pages.yml`. Bij iedere push naar `main` bouwt GitHub Actions de React-app en publiceert daarna de inhoud van `dist` automatisch. De GitHub Pages-versie blijft voorlopig de bestaande client-side versie en fungeert tijdens de migratie als test-/fallbackomgeving.
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
+```
+
+Gebruik de uitvoer van de eerste run als `APP_SESSION_SECRET` en van de tweede run als `APP_PIN_LIMITER_SECRET`. Bewaar beide waarden lokaal. Commit `.dev.vars` nooit.
+
+## Cloudflare-omgeving
+
+De Worker heet `regenboog-keukenplanner` en gebruikt de aparte D1-database met dezelfde naam. De database is met EU-jurisdictie aangemaakt. Buurtboerderij gebruikt een eigen, niet-gedeelde Worker, database en secrets.
+
+De eerste schema-migratie staat in `migrations/0001_initial_schema.sql`. Pas die pas toe op de nieuwe D1-database nadat de basis-API en het schema zijn nagekeken:
+
+```powershell
+cf d1 migrations apply 6910f533-ecb1-4402-9aa8-0dab054ed3c9
+```
+
+De Cloudflare Worker gebruikt drie productie-secrets. Stel ze na de eerste Worker-deploy één voor één in via de gemaskeerde CLI-prompts:
+
+```powershell
+cf workers secrets update APP_ACCESS_PIN --worker regenboog-keukenplanner
+cf workers secrets update APP_SESSION_SECRET --worker regenboog-keukenplanner
+cf workers secrets update APP_PIN_LIMITER_SECRET --worker regenboog-keukenplanner
+```
+
+Gebruik voor deze productiegeheimen dezelfde drie waarden als in je lokale `.dev.vars`, maar typ ze rechtstreeks in de CLI-prompt. Plak ze niet in GitHub of chat.
+
+Build en deploy van de Worker:
+
+```powershell
+npm.cmd run build:worker
+npm.cmd run deploy:worker
+```
+
+De productie-Worker wordt pas de hoofdversie nadat de API, import van de bestaande JSON-back-up, synchronisatie op meerdere apparaten en gelijktijdige bewerking zijn getest. De GitHub Pages-versie blijft tot die tijd bestaan.
 
 ## Keukenafspraken (eerste uitgangspunten)
 
