@@ -1955,7 +1955,7 @@ h1 { margin-bottom:8px; font-size:clamp(26px,3vw,36px); font-weight:800; }
 
 
 /* Eigen categorie-iconen in de bestellijst */
-.custom-icon {
+.app-icon {
   display: block;
   flex: 0 0 auto;
   object-fit: contain;
@@ -1966,7 +1966,7 @@ h1 { margin-bottom:8px; font-size:clamp(26px,3vw,36px); font-weight:800; }
   gap: 8px;
   min-width: 0;
 }
-.shopping-category-cell .custom-icon {
+.shopping-category-cell .app-icon {
   width: 30px;
   height: 30px;
 }
@@ -1981,7 +1981,7 @@ h1 { margin-bottom:8px; font-size:clamp(26px,3vw,36px); font-weight:800; }
     align-items: center;
     gap: 7px;
   }
-  .shopping-category-cell .custom-icon {
+  .shopping-category-cell .app-icon {
     width: 26px;
     height: 26px;
   }
@@ -2795,4 +2795,30 @@ h1 { margin-bottom:8px; font-size:clamp(26px,3vw,36px); font-weight:800; }
     bottom: 0 !important;
     left: 0 !important;
   }
+}
+
+/* Centrale SVG-iconen voor navigatie, snelkoppelingen en lege toestanden */
+.nav-icon .app-icon {
+  width: 18px;
+  height: 18px;
+}
+.dashboard-quick-links button > .dashboard-quick-link-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+}
+.dashboard-quick-link-icon .app-icon {
+  width: 27px;
+  height: 27px;
+}
+.empty-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.empty-icon .app-icon {
+  width: 36px;
+  height: 36px;
 }

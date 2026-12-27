@@ -1,7 +1,20 @@
 import type { CSSProperties } from "react";
 import type { CustomIconName } from "../lib/shoppingCategories";
 
-const ICON_FILES: Record<CustomIconName, string> = {
+export type AppIconName =
+  | CustomIconName
+  | "overview"
+  | "planner"
+  | "shopping-list"
+  | "mise-en-place"
+  | "tools";
+
+const ICON_FILES: Record<AppIconName, string> = {
+  overview: "overview.svg",
+  planner: "planner.svg",
+  "shopping-list": "shopping-list.svg",
+  "mise-en-place": "mise-en-place.svg",
+  tools: "tools.svg",
   agenda: "example-agenda-icon.svg",
   bread: "bread.svg",
   "citrus-fruit": "citrus-fruit.svg",
@@ -12,13 +25,13 @@ const ICON_FILES: Record<CustomIconName, string> = {
   zuivel: "zuivel.svg",
 };
 
-export default function CustomIcon({
+export default function AppIcon({
   name,
   size = 28,
   label,
   className = "",
 }: {
-  name: CustomIconName;
+  name: AppIconName;
   size?: number;
   label?: string;
   className?: string;
@@ -26,14 +39,13 @@ export default function CustomIcon({
   const style: CSSProperties = { width: size, height: size };
   return (
     <img
-      className={`custom-icon ${className}`.trim()}
+      className={`app-icon ${className}`.trim()}
       src={`${import.meta.env.BASE_URL}assets/icons/custom/${ICON_FILES[name]}`}
       width={size}
       height={size}
       style={style}
       alt={label ?? ""}
       aria-hidden={label ? undefined : true}
-      loading="lazy"
       decoding="async"
       draggable={false}
     />
