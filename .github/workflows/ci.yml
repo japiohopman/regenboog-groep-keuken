@@ -21,5 +21,9 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
-      - name: Type-check and build
+      - name: Type-check and build GitHub Pages fallback
         run: npm run build
+      - name: Build Cloudflare Worker
+        run: npm run build:worker
+      - name: Apply D1 migrations to a local test database
+        run: npx cf d1 migrations apply 6910f533-ecb1-4402-9aa8-0dab054ed3c9 --local

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { ChangeEvent, Dispatch, FormEvent, SetStateAction } from "react";
 import { initialDays, initialSettings } from "./data/initialPlan";
 import {
@@ -342,8 +342,466 @@ function PlannerDateLabel({ date, view }: { date: string; view: PlannerView }) {
   return <>{selected.toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</>;
 }
 
-function App() {
+function PagesPlannerApp() {
   const [data, setData] = useState<AppState>(loadState);
+
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }, [data]);
+
+  return <PlannerWorkspace data={data} setData={setData} />;
+}
+
+interface PlannerSnapshot {
+  initialized: boolean;
+  revision: number;
+  updatedAt: string | null;
+  data: AppState | null;
+}
+
+type CloudApiError = Error & {
+  status?: number;
+  code?: string;
+  revision?: number;
+};
+
+async function cloudRequest<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, {
+    credentials: "same-origin",
+    cache: "no-store",
+    ...init,
+  });
+  const payload = await response.json().catch(() => ({})) as Record<string, unknown>;
+  if (!response.ok) {
+    const error = new Error(typeof payload.error === "string" ? payload.error : "request_failed") as CloudApiError;
+    error.status = response.status;
+    error.code = typeof payload.error === "string" ? payload.error : undefined;
+    error.revision = typeof payload.revision === "number" ? payload.revision : undefined;
+    throw error;
+  }
+  return payload as T;
+}
+
+function CloudPlannerApp() {
+  const [status, setStatus] = useState<"checking" | "locked" | "setup" | "ready" | "error">("checking");
+  const [data, setData] = useState<AppState | null>(null);
+  const [pin, setPin] = useState("");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [syncMessage, setSyncMessage] = useState("Verbonden met de gedeelde planner");
+  const [conflictRevision, setConflictRevision] = useState<number | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [saveAttempt, setSaveAttempt] = useState(0);
+  const dataRef = useRef<AppState | null>(null);
+  const revisionRef = useRef(0);
+  const syncedJsonRef = useRef("");
+  const dirtyRef = useRef(false);
+  const skipSaveRef = useRef(false);
+  const sequenceRef = useRef(0);
+  const savePromiseRef = useRef<Promise<void> | null>(null);
+  const conflictRef = useRef(false);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  function applySnapshot(snapshot: PlannerSnapshot) {
+    revisionRef.current = snapshot.revision;
+    conflictRef.current = false;
+    setConflictRevision(null);
+
+    if (!snapshot.initialized || !snapshot.data) {
+      dataRef.current = null;
+      syncedJsonRef.current = "";
+      dirtyRef.current = false;
+      setData(null);
+      setStatus("setup");
+      setSyncMessage("De gedeelde planner is nog niet gevuld");
+      return;
+    }
+
+    const nextData = snapshot.data;
+    const serialized = JSON.stringify(nextData);
+    dataRef.current = nextData;
+    syncedJsonRef.current = serialized;
+    dirtyRef.current = false;
+    skipSaveRef.current = true;
+    setData(nextData);
+    setStatus("ready");
+    setSyncMessage("Alle wijzigingen zijn opgeslagen");
+  }
+
+  async function loadPlannerSnapshot() {
+    const snapshot = await cloudRequest<PlannerSnapshot>("/api/planner");
+    applySnapshot(snapshot);
+  }
+
+  useEffect(() => {
+    let cancelled = false;
+    async function initialize() {
+      try {
+        const session = await cloudRequest<{ authenticated: boolean }>("/api/auth/session");
+        if (cancelled) return;
+        if (!session.authenticated) {
+          setStatus("locked");
+          return;
+        }
+        const snapshot = await cloudRequest<PlannerSnapshot>("/api/planner");
+        if (!cancelled) applySnapshot(snapshot);
+      } catch (error) {
+        if (cancelled) return;
+        const apiError = error as CloudApiError;
+        if (apiError.status === 401) {
+          setStatus("locked");
+        } else {
+          setErrorMessage("De planner kon niet worden geladen. Controleer je verbinding en probeer opnieuw.");
+          setStatus("error");
+        }
+      }
+    }
+    void initialize();
+    return () => { cancelled = true; };
+  }, []);
+
+  async function handleLogin(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!/^\d{4}$/.test(pin)) {
+      setErrorMessage("Vul de viercijferige toegangscode in.");
+      return;
+    }
+    setBusy(true);
+    setErrorMessage("");
+    try {
+      await cloudRequest<{ authenticated: boolean }>("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ pin }),
+      });
+      setPin("");
+      await loadPlannerSnapshot();
+    } catch (error) {
+      const apiError = error as CloudApiError;
+      setErrorMessage(apiError.code === "invalid_pin"
+        ? "De toegangscode klopt niet."
+        : apiError.code === "too_many_attempts"
+          ? "Te veel mislukte pogingen. Probeer het later opnieuw."
+          : "Aanmelden is niet gelukt. Probeer het opnieuw.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleImport(event: ChangeEvent<HTMLInputElement>) {
+    const file = event.currentTarget.files?.[0];
+    event.currentTarget.value = "";
+    if (!file) return;
+    setBusy(true);
+    setErrorMessage("");
+    try {
+      if (file.size > 900_000) {
+        throw new Error("De back-up is groter dan 900 KB. Maak eerst een compactere JSON-back-up.");
+      }
+      const parsed = JSON.parse(await file.text()) as { data?: AppState };
+      if (!parsed.data?.settings || !Array.isArray(parsed.data.days)) {
+        throw new Error("Dit bestand bevat geen geldige Keukenplanner-back-up.");
+      }
+
+      const backupState = {
+        ...parsed.data,
+        settings: { ...parsed.data.settings },
+      };
+      delete backupState.settings.scenario;
+      const normalized = normalizeAppState(backupState);
+      const current = await cloudRequest<PlannerSnapshot>("/api/planner");
+      if (current.initialized) {
+        applySnapshot(current);
+        throw new Error("De gedeelde planner is intussen door een ander apparaat gevuld. De bestaande gedeelde planning is geladen; je back-up is niet overschreven.");
+      }
+
+      const result = await cloudRequest<{ saved: boolean; revision: number; updatedAt: string }>("/api/planner", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ expectedRevision: current.revision, data: normalized }),
+      });
+      revisionRef.current = result.revision;
+      const serialized = JSON.stringify(normalized);
+      syncedJsonRef.current = serialized;
+      dirtyRef.current = false;
+      dataRef.current = normalized;
+      skipSaveRef.current = true;
+      setData(normalized);
+      setStatus("ready");
+      setSyncMessage("Back-up veilig overgezet naar de gedeelde planner");
+    } catch (error) {
+      const apiError = error as CloudApiError;
+      if (apiError.status === 409) {
+        try {
+          const latest = await cloudRequest<PlannerSnapshot>("/api/planner");
+          applySnapshot(latest);
+        } catch {
+          // Keep the original import error visible if the follow-up read fails.
+        }
+        setErrorMessage("Een ander apparaat heeft de gedeelde planner al gevuld. De bestaande planning is geladen; je back-up is niet overschreven.");
+      } else {
+        setErrorMessage(error instanceof Error ? error.message : "De back-up kon niet worden geïmporteerd.");
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  useEffect(() => {
+    if (status !== "ready" || !data) return;
+    dataRef.current = data;
+
+    if (skipSaveRef.current) {
+      skipSaveRef.current = false;
+      return;
+    }
+    if (conflictRef.current) return;
+
+    dirtyRef.current = true;
+    setSyncMessage("Wijzigingen worden opgeslagen…");
+    const sequence = ++sequenceRef.current;
+    const timeout = window.setTimeout(async () => {
+      const activeSave = savePromiseRef.current;
+      if (activeSave) await activeSave.catch(() => undefined);
+      if (sequence !== sequenceRef.current || conflictRef.current) return;
+
+      const snapshotToSave = dataRef.current;
+      if (!snapshotToSave) return;
+      const serialized = JSON.stringify(snapshotToSave);
+      if (serialized === syncedJsonRef.current) {
+        dirtyRef.current = false;
+        setSyncMessage("Alle wijzigingen zijn opgeslagen");
+        return;
+      }
+
+      const promise = (async () => {
+        try {
+          const result = await cloudRequest<{ saved: boolean; revision: number; updatedAt: string }>("/api/planner", {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ expectedRevision: revisionRef.current, data: snapshotToSave }),
+          });
+          revisionRef.current = result.revision;
+          syncedJsonRef.current = serialized;
+          dirtyRef.current = JSON.stringify(dataRef.current) !== serialized;
+          setSyncMessage(dirtyRef.current ? "Nieuwe wijzigingen wachten op synchronisatie" : "Alle wijzigingen zijn opgeslagen");
+          if (dirtyRef.current) setSaveAttempt((value) => value + 1);
+        } catch (error) {
+          const apiError = error as CloudApiError;
+          if (apiError.status === 409) {
+            conflictRef.current = true;
+            setConflictRevision(apiError.revision ?? null);
+            dirtyRef.current = true;
+            setSyncMessage("Een ander apparaat heeft intussen ook wijzigingen opgeslagen");
+          } else if (apiError.status === 401) {
+            setStatus("locked");
+            setSyncMessage("Je sessie is verlopen. Meld je opnieuw aan.");
+          } else {
+            dirtyRef.current = true;
+            setSyncMessage("Opslaan is niet gelukt. Je wijzigingen staan nog in dit scherm.");
+          }
+        }
+      })();
+      savePromiseRef.current = promise;
+      try {
+        await promise;
+      } finally {
+        if (savePromiseRef.current === promise) savePromiseRef.current = null;
+      }
+    }, 650);
+
+    return () => window.clearTimeout(timeout);
+  }, [data, status, saveAttempt]);
+
+  useEffect(() => {
+    if (status !== "ready") return;
+
+    async function checkForRemoteChanges() {
+      if (dirtyRef.current || conflictRef.current || savePromiseRef.current) return;
+      try {
+        const snapshot = await cloudRequest<PlannerSnapshot>("/api/planner");
+        if (snapshot.revision > revisionRef.current && snapshot.initialized) {
+          applySnapshot(snapshot);
+          setSyncMessage("Planning bijgewerkt vanaf een ander apparaat");
+        }
+      } catch (error) {
+        if ((error as CloudApiError).status === 401) {
+          setStatus("locked");
+          setData(null);
+          dataRef.current = null;
+        }
+      }
+    }
+
+    const interval = window.setInterval(() => {
+      if (document.visibilityState === "visible") void checkForRemoteChanges();
+    }, 30_000);
+    const handleFocus = () => { void checkForRemoteChanges(); };
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") void checkForRemoteChanges();
+    };
+    window.addEventListener("focus", handleFocus);
+    document.addEventListener("visibilitychange", handleVisibility);
+    return () => {
+      window.clearInterval(interval);
+      window.removeEventListener("focus", handleFocus);
+      document.removeEventListener("visibilitychange", handleVisibility);
+    };
+  }, [status]);
+
+  async function reloadSharedVersion() {
+    if (!window.confirm("De lokale, nog niet opgeslagen wijzigingen worden vervangen door de gedeelde versie. Doorgaan?")) return;
+    setBusy(true);
+    try {
+      const snapshot = await cloudRequest<PlannerSnapshot>("/api/planner");
+      applySnapshot(snapshot);
+      setSyncMessage("De gedeelde planning is opnieuw geladen");
+    } catch {
+      setErrorMessage("De gedeelde planning kon niet opnieuw worden geladen.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function keepMyVersion() {
+    if (!dataRef.current) return;
+    if (!window.confirm("Hiermee vervang je de volledige gedeelde planning door jouw versie. Wijzigingen van het andere apparaat worden daarmee overschreven. Doorgaan?")) return;
+    setBusy(true);
+    try {
+      const current = await cloudRequest<PlannerSnapshot>("/api/planner");
+      const localVersion = dataRef.current;
+      const result = await cloudRequest<{ saved: boolean; revision: number }>("/api/planner", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ expectedRevision: current.revision, data: localVersion }),
+      });
+      revisionRef.current = result.revision;
+      syncedJsonRef.current = JSON.stringify(localVersion);
+      dirtyRef.current = false;
+      conflictRef.current = false;
+      setConflictRevision(null);
+      setSyncMessage("Jouw versie is opgeslagen als de gedeelde planning");
+      if (JSON.stringify(dataRef.current) !== syncedJsonRef.current) setSaveAttempt((value) => value + 1);
+    } catch (error) {
+      const apiError = error as CloudApiError;
+      if (apiError.status === 409) {
+        setConflictRevision(apiError.revision ?? null);
+        setSyncMessage("Er is opnieuw een wijziging binnengekomen. Controleer de versies opnieuw.");
+      } else {
+        setSyncMessage("Jouw versie kon niet worden opgeslagen. Je wijzigingen zijn behouden.");
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function updateWorkspaceData(action: SetStateAction<AppState>) {
+    setData((current) => {
+      if (!current) return current;
+      return typeof action === "function" ? action(current) : action;
+    });
+  }
+
+  async function handleLogout() {
+    setBusy(true);
+    try {
+      await cloudRequest<{ authenticated: boolean }>("/api/auth/logout", { method: "POST" });
+    } catch {
+      // The next session check will reject an expired or invalid cookie.
+    } finally {
+      conflictRef.current = false;
+      dirtyRef.current = false;
+      dataRef.current = null;
+      setData(null);
+      setStatus("locked");
+      setBusy(false);
+    }
+  }
+
+  if (status === "checking") {
+    return <CloudGate><p className="cloud-gate-eyebrow">GEDEELDE KEUKENPLANNER</p><h1>Verbinden…</h1><p>De beveiligde planner wordt geopend.</p></CloudGate>;
+  }
+
+  if (status === "error") {
+    return <CloudGate><p className="cloud-gate-eyebrow">GEDEELDE KEUKENPLANNER</p><h1>Even geen verbinding</h1><p>{errorMessage}</p><button className="button button-primary" type="button" onClick={() => window.location.reload()}>Opnieuw proberen</button></CloudGate>;
+  }
+
+  if (status === "locked") {
+    return (
+      <CloudGate>
+        <p className="cloud-gate-eyebrow">GEDEELDE KEUKENPLANNER</p>
+        <h1>Welkom bij de keukenplanner</h1>
+        <p>Vul de gedeelde toegangscode in om de actuele planning op alle apparaten te openen.</p>
+        <form className="cloud-login-form" onSubmit={handleLogin}>
+          <label htmlFor="planner-pin">Toegangscode</label>
+          <input id="planner-pin" className="text-input" type="password" inputMode="numeric" autoComplete="current-password"
+            maxLength={4} pattern="[0-9]{4}" value={pin} onChange={(event) => setPin(event.target.value.replace(/\D/g, "").slice(0, 4))}
+            placeholder="Vier cijfers" required />
+          {errorMessage && <p className="cloud-error" role="alert">{errorMessage}</p>}
+          <button className="button button-primary" type="submit" disabled={busy || pin.length !== 4}>{busy ? "Bezig…" : "Planner openen"}</button>
+        </form>
+      </CloudGate>
+    );
+  }
+
+  if (status === "setup") {
+    return (
+      <CloudGate>
+        <p className="cloud-gate-eyebrow">EENMALIGE OVERZET</p>
+        <h1>Planning koppelen</h1>
+        <p>Je hoeft geen eerder gemaakte back-up te hebben. Open de oude Keukenplanner op hetzelfde apparaat en in dezelfde browser waarin je huidige planning staat. Ga daar naar Tools → Back-upbeheer en kies Download back-up (.json). Daarmee maak je nu een export van je bestaande browserplanning. Selecteer dat bestand hier; het origineel blijft bewaard.</p>
+        <div className="cloud-import-actions">
+          <button className="button button-primary" type="button" disabled={busy} onClick={() => fileInputRef.current?.click()}>
+            {busy ? "Back-up controleren…" : "Selecteer de zojuist gedownloade export (.json)"}
+          </button>
+          <input ref={fileInputRef} className="cloud-file-input" type="file" accept="application/json,.json" onChange={handleImport} />
+        </div>
+        {errorMessage && <p className="cloud-error" role="alert">{errorMessage}</p>}
+        <p className="cloud-gate-footnote">Je bestaande browsergegevens worden niet gewist. De planning wordt pas gedeeld nadat de import is geslaagd.</p>
+      </CloudGate>
+    );
+  }
+
+  return (
+    <div className="cloud-runtime">
+      <div className={conflictRevision !== null ? "cloud-sync-bar cloud-sync-conflict" : "cloud-sync-bar"} role="status" aria-live="polite">
+        <span>{syncMessage}</span>
+        <div className="cloud-sync-actions">
+          {conflictRevision !== null ? (
+            <>
+              <button type="button" className="cloud-sync-button" disabled={busy} onClick={reloadSharedVersion}>Laad gedeelde versie</button>
+              <button type="button" className="cloud-sync-button" disabled={busy} onClick={keepMyVersion}>Gebruik mijn versie</button>
+            </>
+          ) : syncMessage.startsWith("Opslaan is niet gelukt") ? (
+            <button type="button" className="cloud-sync-button" disabled={busy} onClick={() => setSaveAttempt((value) => value + 1)}>Opnieuw proberen</button>
+          ) : null}
+          <button type="button" className="cloud-sync-button cloud-logout-button" disabled={busy} onClick={handleLogout}>Afmelden</button>
+        </div>
+      </div>
+      {errorMessage && <p className="cloud-inline-error" role="alert">{errorMessage}</p>}
+      {data && <PlannerWorkspace data={data} setData={updateWorkspaceData} />}
+    </div>
+  );
+}
+
+function CloudGate({ children }: { children: React.ReactNode }) {
+  return (
+    <main className="cloud-gate">
+      <section className="cloud-gate-card">
+        <img className="cloud-gate-logo" src="/assets/brand/drg-logo.jpg" alt="De Regenboog Groep" />
+        {children}
+      </section>
+    </main>
+  );
+}
+
+function App() {
+  return import.meta.env.MODE === "pages" ? <PagesPlannerApp /> : <CloudPlannerApp />;
+}
+
+function PlannerWorkspace({ data, setData }: {
+  data: AppState;
+  setData: Dispatch<SetStateAction<AppState>>;
+}) {
   const activePeriod = data.periods.find((period) => period.id === data.activePeriodId) ?? data.periods[0];
   const activePeriodId = activePeriod.id;
   const activeDays = useMemo(
@@ -381,10 +839,6 @@ function App() {
     name: "", category: "Overig", gramsPerPerson: 0, scope: "regular" as IngredientScope,
   });
   const [newTask, setNewTask] = useState("");
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  }, [data]);
 
   useEffect(() => {
     const nextDate = activeDays.find((day) => day.date >= todayKey && day.menu !== "Nog in te vullen")?.date
@@ -594,7 +1048,7 @@ function App() {
     link.href = url;
     link.download = "regenbooggroep-keukenplanner-backup.json";
     link.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
   }
 
   function importBackup(event: ChangeEvent<HTMLInputElement>) {
@@ -852,7 +1306,7 @@ function BackupTools({
       <PageTitle eyebrow="TOOLS · GEGEVENSBEHEER" title="Back-up" copy="Download een reservekopie of zet een eerder opgeslagen keukenplanning terug." />
       <section className="panel">
         <div className="section-heading"><div><p className="eyebrow">LOKALE GEGEVENS</p><h3>Back-up beheren</h3></div></div>
-        <p className="panel-copy">De planning wordt op dit moment in deze browser bewaard. Maak regelmatig een back-up voordat je op een ander apparaat verdergaat.</p>
+        <p className="panel-copy">De planning wordt op dit moment in deze browser bewaard. Met de knop hieronder download je een JSON van de actuele planning op dit apparaat. Voor een eerste overstap hoef je dus geen eerder back-upbestand te hebben: exporteer nu en importeer dat bestand in de gedeelde planner. De lokale planning blijft hier gewoon bewaard.</p>
         <div className="backup-actions">
           <button className="button button-primary" onClick={onExport}>Download back-up (.json)</button>
           <label className="button button-quiet backup-import-button">Back-up terugzetten<input type="file" accept="application/json,.json" onChange={onImport} /></label>

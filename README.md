@@ -4,27 +4,73 @@ Een praktische, mobiele keukenplanner voor de dagelijkse maaltijden van de Regen
 
 ## Stack
 
-- React + TypeScript + Vite
-- GitHub Pages (via GitHub Actions)
-- Lokale opslag in de browser (\`localStorage\`); nog geen account of database nodig
+- React + TypeScript + Vite.
+- Huidige live versie: GitHub Pages.
+- Huidige lokale planningopslag: browser-`localStorage`.
+- Doelarchitectuur voor gedeeld gebruik: Cloudflare Workers + Workers Static Assets + een eigen Cloudflare D1-database in de EU.
+
+## Planning delen tussen apparaten
+
+De huidige GitHub Pages-versie bewaart planningen lokaal in de browser. Wijzigingen synchroniseren daarom nog niet tussen telefoons en computers.
+
+De migratie is uitgewerkt in [issue #28](https://github.com/japiohopman/regenboog-groep-keuken/issues/28) en [de architectuurdocumentatie](docs/architecture.md). De afzonderlijke D1-database `regenboog-keukenplanner` is aangemaakt met EU-jurisdictie. De database is nog leeg en wordt nog niet door de planner gebruikt.
+
+De bestaande Pages-versie blijft beschikbaar totdat de Worker/API, PIN-sessies, gecontroleerde gegevensimport en synchronisatie op meerdere apparaten zijn getest. Je hoeft geen oud JSON-bestand te hebben: open de huidige Pages-planner op hetzelfde apparaat en in dezelfde browser waarin de planning staat. Ga naar Tools → Back-upbeheer → Download back-up (.json). Daarmee maak je nu een export van de bestaande planning. Bewaar dit bestand en wis de browsergegevens niet tijdens de migratie.
 
 ## Lokaal starten
 
-\`\`\`bash
-npm install
-npm run dev
-\`\`\`
+Voor de bestaande GitHub Pages/client-only versie:
 
-Productiebouw:
+```powershell
+npm.cmd run dev:pages
+```
 
-\`\`\`bash
-npm run build
-npm run preview
-\`\`\`
+Voor de Cloudflare Worker-versie:
 
-## Hosting
+```powershell
+Copy-Item .dev.vars.example .dev.vars
+notepad .dev.vars
+npm.cmd install
+npx cf d1 migrations apply 6910f533-ecb1-4402-9aa8-0dab054ed3c9 --local
+npm.cmd run dev
+```
 
-De GitHub Pages-workflow staat in \`.github/workflows/pages.yml\`. Bij iedere push naar `main` bouwt GitHub Actions de React-app en publiceert daarna de inhoud van `dist` automatisch. De repository en gepubliceerde app zijn openbaar.
+Vul in `.dev.vars` een eigen viercijferige `APP_ACCESS_PIN` en twee afzonderlijke willekeurige secrets in. Genereer elke secret met:
+
+```powershell
+node -e "console.log(require('node:crypto').randomBytes(48).toString('base64url'))"
+```
+
+Gebruik de uitvoer van de eerste run als `APP_SESSION_SECRET` en van de tweede run als `APP_PIN_LIMITER_SECRET`. Bewaar beide waarden lokaal. Commit `.dev.vars` nooit.
+
+## Cloudflare-omgeving
+
+De Worker heet `regenboog-keukenplanner` en gebruikt de aparte D1-database met dezelfde naam. De database is met EU-jurisdictie aangemaakt. Buurtboerderij gebruikt een eigen, niet-gedeelde Worker, database en secrets.
+
+De eerste schema-migratie staat in `migrations/0001_initial_schema.sql`. De migratie is in CI succesvol op een lokale D1-testdatabase toegepast. De echte Cloudflare-database is nog leeg. **Voer de volgende opdracht pas uit wanneer je bewust de productie-database wilt initialiseren.** Zonder `--local` wijzigt deze opdracht de echte Cloudflare D1-database:
+
+```powershell
+npx cf d1 migrations apply 6910f533-ecb1-4402-9aa8-0dab054ed3c9
+```
+
+De Cloudflare Worker gebruikt drie productie-secrets. Stel ze na de eerste Worker-deploy één voor één in via de gemaskeerde CLI-prompts:
+
+```powershell
+npx cf workers secrets update APP_ACCESS_PIN --worker regenboog-keukenplanner
+npx cf workers secrets update APP_SESSION_SECRET --worker regenboog-keukenplanner
+npx cf workers secrets update APP_PIN_LIMITER_SECRET --worker regenboog-keukenplanner
+```
+
+Gebruik voor deze productiegeheimen dezelfde drie waarden als in je lokale `.dev.vars`, maar typ ze rechtstreeks in de CLI-prompt. Plak ze niet in GitHub of chat.
+
+Build en deploy van de Worker:
+
+```powershell
+npm.cmd run build:worker
+npm.cmd run deploy:worker
+```
+
+De productie-Worker wordt pas de hoofdversie nadat de API, import van de zojuist gemaakte JSON-export, synchronisatie op meerdere apparaten en gelijktijdige bewerking zijn getest. De GitHub Pages-versie blijft tot die tijd bestaan.
 
 ## Keukenafspraken (eerste uitgangspunten)
 
@@ -74,6 +120,6 @@ Weerlive staat maximaal 300 aanvragen per dag toe. De centrale cache beperkt het
 
 ## Bewaren van gegevens
 
-De eerste versie bewaart wijzigingen lokaal in de browser. Gebruik **Export** regelmatig om een JSON-back-up te maken. Browsergegevens worden niet automatisch gedeeld tussen apparaten en worden niet centraal opgeslagen.
+De huidige Pages-versie bewaart wijzigingen lokaal in de browser. Gebruik **Export** regelmatig om een JSON-back-up te maken. Browsergegevens worden nog niet automatisch gedeeld tussen apparaten en worden nog niet centraal opgeslagen.
 
-Zie [Keukenregels en rekenmodel](docs/keukenregels.md).
+Zie [Keukenregels en rekenmodel](docs/keukenregels.md) en [de migratie-architectuur](docs/architecture.md).
