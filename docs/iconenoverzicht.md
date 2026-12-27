@@ -50,7 +50,7 @@ Deze vijf iconen verschijnen in de hoofdnav. Dezelfde iconen kunnen ook op dashb
 | `mise-en-place.svg` | Taken / voorbereiding / afvinken |
 | `tools.svg` | Keukenhulpmiddelen / gereedschap |
 
-**Mogelijke hergebruik:** `example-agenda-icon.svg` kan mogelijk `planner.svg) vervangen. Alleen een nieuw bestand nodig wanneer het voorbeeld niet de gewenste stijl of vorm heeft.
+**Mogelijke hergebruik:** `example-agenda-icon.svg` kan mogelijk `planner.svg` vervangen. Alleen een nieuw bestand nodig wanneer het voorbeeld niet de gewenste stijl of vorm heeft.
 
 ## 4. Tools-iconen — graag aanleveren
 
