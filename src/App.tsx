@@ -694,6 +694,13 @@ function CloudPlannerApp() {
     }
   }
 
+  function updateWorkspaceData(action: SetStateAction<AppState>) {
+    setData((current) => {
+      if (!current) return current;
+      return typeof action === "function" ? action(current) : action;
+    });
+  }
+
   async function handleLogout() {
     setBusy(true);
     try {
@@ -771,7 +778,7 @@ function CloudPlannerApp() {
         </div>
       </div>
       {errorMessage && <p className="cloud-inline-error" role="alert">{errorMessage}</p>}
-      {data && <PlannerWorkspace data={data} setData={setData} />}
+      {data && <PlannerWorkspace data={data} setData={updateWorkspaceData} />}
     </div>
   );
 }
