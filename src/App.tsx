@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import type { ChangeEvent, Dispatch, FormEvent, SetStateAction } from "react";
 import { initialDays, initialSettings } from "./data/initialPlan";
 import {
@@ -366,6 +367,7 @@ function App() {
   );
   const [tab, setTab] = useState<Tab>("dashboard");
   const [launcherOpen, setLauncherOpen] = useState(false);
+  const [launcherPosition, setLauncherPosition] = useState({ top: 88, left: 8 });
   const [openWidgets, setOpenWidgets] = useState<ToolId[]>([]);
   const [minimizedWidgets, setMinimizedWidgets] = useState<ToolId[]>([]);
   const [activeWidget, setActiveWidget] = useState<ToolId | null>(null);
@@ -695,34 +697,18 @@ function App() {
             {tabs.map((item) => item.id === "tools" ? (
               <div className="tools-launcher-wrap" key={item.id}>
                 <button type="button" className={launcherOpen || tab === "tools" ? "nav-item active" : "nav-item"}
-                  aria-expanded={launcherOpen} aria-haspopup="menu" onClick={() => setLauncherOpen((open) => !open)}>
+                  aria-expanded={launcherOpen} aria-haspopup="menu" onClick={(event) => {
+                    const rect = event.currentTarget.getBoundingClientRect();
+                    const width = 270;
+                    setLauncherPosition({
+                      top: rect.bottom + 10,
+                      left: Math.max(8, Math.min(window.innerWidth - width - 8, rect.right - width)),
+                    });
+                    setLauncherOpen((open) => !open);
+                  }}>
                   <span className="nav-icon" aria-hidden="true">{item.icon}</span><span>{item.label}</span>
                 </button>
-                {launcherOpen && (
-                  <div className="tools-launcher-menu" role="menu" aria-label="Keukenhulpmiddelen">
-                    <div className="tools-launcher-menu-heading">
-                      <p className="tools-launcher-heading">Hulpmiddelen</p>
-                      <button type="button" className="tools-launcher-close"
-                        onClick={() => setLauncherOpen(false)} aria-label="Tools sluiten">×</button>
-                    </div>
-                    {KITCHEN_TOOLS.map((tool) => (
-                      <button
-                        key={tool.id}
-                        type="button"
-                        className="tool-launcher-item"
-                        role="menuitem"
-                        onClick={() => openWidget(tool.id)}
-                      >
-                        <span aria-hidden="true">{tool.icon}</span>
-                        <span><strong>{tool.label}</strong><small>{tool.description}</small></span>
-                      </button>
-                    ))}
-                    <div className="tools-launcher-divider" />
-                    <button type="button" className="tool-launcher-item tool-launcher-item-backup" role="menuitem" onClick={() => { setTab("tools"); setLauncherOpen(false); }}>
-                      <span aria-hidden="true">↗</span><span><strong>Back-upbeheer</strong><small>Planning downloaden of terugzetten</small></span>
-                    </button>
-                  </div>
-                )}
+
               </div>
             ) : (
               <button key={item.id} type="button" className={tab === item.id ? "nav-item active" : "nav-item"}
@@ -734,6 +720,40 @@ function App() {
         </div>
         <WeatherWidget weatherState={weatherState} />
       </header>
+      {launcherOpen && createPortal(
+        <div
+          className="tools-launcher-menu tools-launcher-menu-portal"
+          role="menu"
+          aria-label="Keukenhulpmiddelen"
+          style={{ top: launcherPosition.top, left: launcherPosition.left }}
+        >
+          <div className="tools-launcher-menu-heading">
+            <p className="tools-launcher-heading">Hulpmiddelen</p>
+            <button type="button" className="tools-launcher-close"
+              onClick={() => setLauncherOpen(false)} aria-label="Tools sluiten">×</button>
+          </div>
+          {KITCHEN_TOOLS.map((tool) => (
+            <button
+              key={tool.id}
+              type="button"
+              className="tool-launcher-item"
+              role="menuitem"
+              onClick={() => openWidget(tool.id)}
+            >
+              <span aria-hidden="true">{tool.icon}</span>
+              <span><strong>{tool.label}</strong><small>{tool.description}</small></span>
+            </button>
+          ))}
+          <div className="tools-launcher-divider" />
+          <button type="button" className="tool-launcher-item tool-launcher-item-backup" role="menuitem"
+            onClick={() => { setTab("tools"); setLauncherOpen(false); }}>
+            <span aria-hidden="true">↗</span><span><strong>Back-upbeheer</strong><small>Planning downloaden of terugzetten</small></span>
+          </button>
+        </div>,
+        document.body
+      )}
+
+
 
       <main id="top" className="main-wrap">
 
@@ -771,53 +791,58 @@ function App() {
         </footer>
       </main>
 
-      {activeWidget && openWidgets.length > 0 && !minimizedWidgets.includes(activeWidget) && (
-        <button type="button" className="tool-window-backdrop" aria-label="Hulpmiddel sluiten"
+      {activeWidget && openWidgets.length > 0 && !minimizedWidgets.includes(activeWidget) && createPortal(
+        <>
+          {activeWidget && openWidgets.length > 0 && !minimizedWidgets.includes(activeWidget) && (
+          <button type="button" className="tool-window-backdrop" aria-label="Hulpmiddel sluiten"
           onClick={() => closeWidget(activeWidget)} />
-      )}
-      <div className="tool-windows-layer">
-        {activeWidget && openWidgets.length > 0 && !minimizedWidgets.includes(activeWidget) && (
+          )}
+          <div className="tool-windows-layer">
+          {activeWidget && openWidgets.length > 0 && !minimizedWidgets.includes(activeWidget) && (
           <ToolWindow
-            key="kitchen-tools-workspace"
-            id="kitchen-tools-workspace"
-            title={getKitchenTool(activeWidget).label}
-            active
-            onFocus={() => setActiveWidget(activeWidget)}
-            onClose={() => closeWidget(activeWidget)}
-            onMinimize={() => minimizeWidget(activeWidget)}
-            onBackToCatalog={returnToToolsCatalog}
+          key="kitchen-tools-workspace"
+          id="kitchen-tools-workspace"
+          title={getKitchenTool(activeWidget).label}
+          active
+          onFocus={() => setActiveWidget(activeWidget)}
+          onClose={() => closeWidget(activeWidget)}
+          onMinimize={() => minimizeWidget(activeWidget)}
+          onBackToCatalog={returnToToolsCatalog}
           >
-            <ToolModeSelector activeTool={activeWidget} onSelect={switchWidgetMode} />
-            <div className="tool-workspace-content">
-              <div className="tool-mode-pane" hidden={activeWidget !== "calculator"}>
-                <CalculatorWidget active={activeWidget === "calculator"} />
-              </div>
-              <div className="tool-mode-pane" hidden={activeWidget !== "portions"}>
-                <PortionCalculator settings={settings} days={activeDays} frostDates={frostDates}
-                  portionTotal={portionTotal} onUpdateSettings={updateSettings} />
-              </div>
-              <div className="tool-mode-pane" hidden={activeWidget !== "rice"}>
-                <ServingNormTool kind="rice" targetServings={selectedDay ? peopleForDay(selectedDay, settings, frostDates).total : 0} />
-              </div>
-              <div className="tool-mode-pane" hidden={activeWidget !== "pasta"}>
-                <ServingNormTool kind="pasta" targetServings={selectedDay ? peopleForDay(selectedDay, settings, frostDates).total : 0} />
-              </div>
-              <div className="tool-mode-pane" hidden={activeWidget !== "potatoes"}>
-                <ServingNormTool kind="potatoes" targetServings={selectedDay ? peopleForDay(selectedDay, settings, frostDates).total : 0} />
-              </div>
-              <div className="tool-mode-pane" hidden={activeWidget !== "units"}>
-                <UnitConverterTool />
-              </div>
-              <div className="tool-mode-pane" hidden={activeWidget !== "cupsToGrams"}>
-                <CupsToGramsTool />
-              </div>
-              <div className="tool-mode-pane" hidden={activeWidget !== "capacity"}>
-                <CapacityOverview settings={settings} />
-              </div>
-            </div>
+          <ToolModeSelector activeTool={activeWidget} onSelect={switchWidgetMode} />
+          <div className="tool-workspace-content">
+          <div className="tool-mode-pane" hidden={activeWidget !== "calculator"}>
+          <CalculatorWidget active={activeWidget === "calculator"} />
+          </div>
+          <div className="tool-mode-pane" hidden={activeWidget !== "portions"}>
+          <PortionCalculator settings={settings} days={activeDays} frostDates={frostDates}
+          portionTotal={portionTotal} onUpdateSettings={updateSettings} />
+          </div>
+          <div className="tool-mode-pane" hidden={activeWidget !== "rice"}>
+          <ServingNormTool kind="rice" targetServings={selectedDay ? peopleForDay(selectedDay, settings, frostDates).total : 0} />
+          </div>
+          <div className="tool-mode-pane" hidden={activeWidget !== "pasta"}>
+          <ServingNormTool kind="pasta" targetServings={selectedDay ? peopleForDay(selectedDay, settings, frostDates).total : 0} />
+          </div>
+          <div className="tool-mode-pane" hidden={activeWidget !== "potatoes"}>
+          <ServingNormTool kind="potatoes" targetServings={selectedDay ? peopleForDay(selectedDay, settings, frostDates).total : 0} />
+          </div>
+          <div className="tool-mode-pane" hidden={activeWidget !== "units"}>
+          <UnitConverterTool />
+          </div>
+          <div className="tool-mode-pane" hidden={activeWidget !== "cupsToGrams"}>
+          <CupsToGramsTool />
+          </div>
+          <div className="tool-mode-pane" hidden={activeWidget !== "capacity"}>
+          <CapacityOverview settings={settings} />
+          </div>
+          </div>
           </ToolWindow>
-        )}
-      </div>
+          )}
+          </div>
+        </>,
+        document.body
+      )}
       {minimizedWidgets.length > 0 && (
         <div className="minimized-tools-bar" aria-label="Geminimaliseerde hulpmiddelen">
           {minimizedWidgets.map((id) => (
