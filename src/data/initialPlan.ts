@@ -47,6 +47,7 @@ function day(
   menu: string,
   mealType: "daghap" | "maaltijdsoep" = "daghap",
   note = "",
+  status: DailyPlan["status"] = "idee",
 ): DailyPlan {
   return {
     date,
@@ -58,7 +59,7 @@ function day(
     separateMenu: "",
     dessert: "",
     note,
-    status: "idee",
+    status,
     ingredients: [],
     prepTasks: tasksFor(date),
   };
@@ -68,14 +69,11 @@ export const initialDays: DailyPlan[] = [
   day("2026-12-25", "Vrijdag", "Menu nog te bepalen", "daghap", "Vrijdag 25 december is eerste kerstdag. Kerstmenu nog kiezen."),
   day("2026-12-26", "Zaterdag", "Surinaamse kip ketjap met moksi alesi", "daghap", "Tweede kerstdag. Receptbasis voor 82 reguliere porties; bij vorst opschalen naar 222. Aparte groep vervalt op zaterdag."),
   day("2026-12-27", "Zondag", "Harira met Turks brood en yoghurt-tahindip", "maaltijdsoep", "Werkversie: 110 personen, 55 liter soep (500 ml p.p.), 28–29 grote Turkse broden en 8–10 kg yoghurt voor de dip. Hoeveelheden en productverpakkingen controleren in docs/recepten-kerstperiode.md."),
-  day("2026-12-28", "Maandag", "Hachee met aardappelpuree en rode kool"),
-  day("2026-12-29", "Dinsdag", "Kip-kerrie met rijst en groenten"),
-  day("2026-12-30", "Woensdag", "Aardappel-preischotel met gehakt", "daghap", "Bestelling/levering voor de jaarwisseling tijdig afstemmen."),
-  day("2026-12-31", "Donderdag", "Hutspot met gehaktbal en jus"),
-  day("2027-01-01", "Vrijdag", "Chili con carne met rijst", "daghap", "Nieuwjaarsdag. Controleer openingstijden en leverafspraken."),
-  day("2027-01-02", "Zaterdag", "Gehaktballen in jus met aardappelen en sperziebonen", "daghap", "Alleen de reguliere groep ingepland; aparte groep staat op nul."),
-  day("2027-01-03", "Zondag", "Erwtensoep – maaltijdsoep", "maaltijdsoep", "Vaste soepdag. Aparte soep/maaltijd nog invullen."),
-  day("2027-01-04", "Maandag", "Pasta met tomaten-groentesaus en kip"),
+  day("2026-12-28", "Maandag", "Vega zuurkool met bataat, jus en komkommer in zuur", "daghap", "", "bevestigd"),
+  day("2026-12-29", "Dinsdag", "Moksi alesi met Surinaamse kipdijen", "daghap", "", "bevestigd"),
+  day("2026-12-30", "Woensdag", "Nog in te vullen", "daghap", "Menu voor deze werkdag nog te bepalen."),
+  day("2026-12-31", "Donderdag", "Nog in te vullen", "daghap", "Menu voor deze werkdag nog te bepalen."),
+  day("2027-01-01", "Vrijdag", "Nog in te vullen", "daghap", "Nieuwjaarsdag. Controleer openingstijden en leverafspraken."),
 ];
 
 export const initialSettings: AppSettings = {
