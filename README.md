@@ -31,7 +31,7 @@ Voor de Cloudflare Worker-versie:
 Copy-Item .dev.vars.example .dev.vars
 notepad .dev.vars
 npm.cmd install
-cf d1 migrations apply 6910f533-ecb1-4402-9aa8-0dab054ed3c9 --local
+npx cf d1 migrations apply 6910f533-ecb1-4402-9aa8-0dab054ed3c9 --local
 npm.cmd run dev
 ```
 
@@ -56,7 +56,7 @@ cf d1 migrations apply 6910f533-ecb1-4402-9aa8-0dab054ed3c9
 De Cloudflare Worker gebruikt drie productie-secrets. Stel ze na de eerste Worker-deploy één voor één in via de gemaskeerde CLI-prompts:
 
 ```powershell
-cf workers secrets update APP_ACCESS_PIN --worker regenboog-keukenplanner
+npx cf workers secrets update APP_ACCESS_PIN --worker regenboog-keukenplanner
 cf workers secrets update APP_SESSION_SECRET --worker regenboog-keukenplanner
 cf workers secrets update APP_PIN_LIMITER_SECRET --worker regenboog-keukenplanner
 ```
