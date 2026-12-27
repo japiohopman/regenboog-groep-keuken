@@ -25,7 +25,7 @@ function readPosition(id: string): Position | null {
 }
 
 export default function ToolWindow({
-  id, title, active, onFocus, onClose, onMinimize, children,
+  id, title, active, onFocus, onClose, onMinimize, onBackToCatalog, children,
 }: {
   id: string;
   title: string;
@@ -33,14 +33,17 @@ export default function ToolWindow({
   onFocus: () => void;
   onClose: () => void;
   onMinimize: () => void;
+  onBackToCatalog?: () => void;
   children: ReactNode;
 }) {
   const elementRef = useRef<HTMLElement | null>(null);
   const dragRef = useRef<{ pointerId: number; offsetX: number; offsetY: number } | null>(null);
   const [position, setPosition] = useState<Position>(() => {
-    const estimatedWidth = id === "portions"
-      ? (window.innerWidth <= 900 ? 700 : 820)
-      : 420;
+    const estimatedWidth = id === "kitchen-tools-workspace"
+      ? (window.innerWidth <= 900 ? 680 : 780)
+      : id === "portions"
+        ? (window.innerWidth <= 900 ? 700 : 820)
+        : 420;
     const saved = readPosition(id);
     if (saved) return clampPosition(saved, estimatedWidth, 560);
     return clampPosition({
@@ -101,6 +104,11 @@ export default function ToolWindow({
       onPointerDown={onFocus} style={{ left: position.x, top: position.y, zIndex: active ? 2100 : 2050 }}>
       <div className="tool-window-titlebar" onPointerDown={startDrag} onPointerMove={moveDrag}
         onPointerUp={stopDrag} onPointerCancel={stopDrag}>
+        {onBackToCatalog ? (
+          <button type="button" className="tool-window-back" onClick={onBackToCatalog} aria-label="Terug naar alle Tools">
+            <span aria-hidden="true">←</span><span>Tools</span>
+          </button>
+        ) : null}
         <strong><span aria-hidden="true">⠿</span>{title}</strong>
         <div className="tool-window-actions">
           <button type="button" aria-label={`${title} minimaliseren`} title="Minimaliseren" onClick={onMinimize}>−</button>

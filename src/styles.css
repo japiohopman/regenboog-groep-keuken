@@ -2155,7 +2155,7 @@ h1 { margin-bottom:8px; font-size:clamp(26px,3vw,36px); font-weight:800; }
     border-radius: 0;
     background: rgba(255,255,255,.97);
     box-shadow: 0 -7px 24px rgba(27, 52, 39, .07);
-    backdrop-filter: blur(14px);
+    /* Keep fixed descendants anchored to the viewport so the Tools layer can fill the screen. */
     overflow: visible;
   }
   .topbar-main .main-nav > .nav-item,
@@ -2207,6 +2207,7 @@ h1 { margin-bottom:8px; font-size:clamp(26px,3vw,36px); font-weight:800; }
     align-content: start;
     gap: 12px;
     overflow-y: auto;
+    overscroll-behavior: contain;
     border: 0;
     border-radius: 0;
     background: #f6f8f6;
@@ -2464,3 +2465,334 @@ h1 { margin-bottom:8px; font-size:clamp(26px,3vw,36px); font-weight:800; }
   }
 }
 
+
+
+/* Shared kitchen-tools workspace: one window, several persistent tool modes. */
+.tool-window[data-tool-id="kitchen-tools-workspace"] {
+  width: min(780px, calc(100vw - 32px));
+  max-height: min(84vh, 820px);
+}
+.tool-window[data-tool-id="kitchen-tools-workspace"] .tool-window-titlebar {
+  cursor: grab;
+}
+.tool-window-back {
+  display: none;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 5px 9px;
+  border: 1px solid #dfe8df;
+  border-radius: 8px;
+  background: #fff;
+  color: #42644e;
+  font-size: 11px;
+  font-weight: 700;
+}
+.tool-window-back span:first-child { font-size: 18px; line-height: 1; }
+
+.tool-mode-switcher {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  padding: 2px 1px 10px;
+  border-bottom: 1px solid #edf1ec;
+  scrollbar-width: thin;
+}
+.tool-mode-button {
+  flex: 0 0 auto;
+  min-width: 76px;
+  min-height: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  padding: 6px 9px;
+  border: 1px solid #e4ebe3;
+  border-radius: 10px;
+  background: #fff;
+  color: #607066;
+  font-size: 10px;
+  font-weight: 700;
+  transition: background .15s, border-color .15s, color .15s;
+}
+.tool-mode-button > span:first-child { font-size: 19px; line-height: 1; }
+.tool-mode-button:hover { border-color: #b7cdbb; background: #f7faf6; }
+.tool-mode-button.active {
+  border-color: #8eb69a;
+  background: #eaf3eb;
+  color: #285d3b;
+}
+.tool-mode-button:focus-visible,
+.tool-window-back:focus-visible {
+  outline: 3px solid rgba(32, 139, 104, .3);
+  outline-offset: 2px;
+}
+.tool-mode-pane[hidden] { display: none !important; }
+.tool-workspace-content { min-width: 0; padding-top: 12px; }
+
+.tool-calc { min-width: 0; display: flex; flex-direction: column; gap: 16px; }
+.tool-calc-intro {
+  display: flex;
+  align-items: flex-start;
+  gap: 13px;
+}
+.tool-calc-icon {
+  width: 48px;
+  height: 48px;
+  flex: 0 0 48px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #e4ece3;
+  border-radius: 14px;
+  background: #f1f6ef;
+  color: #315b3c;
+  font-size: 24px;
+}
+.tool-calc-intro .eyebrow { margin: 0 0 4px; }
+.tool-calc-intro h2 {
+  margin: 0;
+  color: #294536;
+  font-size: 20px;
+  line-height: 1.2;
+}
+.tool-calc-intro p:last-child {
+  margin: 5px 0 0;
+  color: #748278;
+  font-size: 12px;
+  line-height: 1.5;
+}
+.tool-input-grid,
+.tool-conversion-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.tool-field {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #53665a;
+  font-size: 11px;
+  font-weight: 700;
+}
+.tool-field > input,
+.tool-field > select,
+.tool-input-with-unit input {
+  width: 100%;
+  min-width: 0;
+  min-height: 43px;
+  padding: 9px 11px;
+  border: 1px solid #dfe7df;
+  border-radius: 9px;
+  outline: none;
+  background: #fff;
+  color: #2f4738;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+.tool-field > input:focus,
+.tool-field > select:focus,
+.tool-input-with-unit input:focus {
+  border-color: #80ae8b;
+  box-shadow: 0 0 0 3px rgba(55, 121, 72, .1);
+}
+.tool-input-with-unit {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+.tool-input-with-unit input { padding-right: 55px; }
+.tool-input-with-unit small {
+  position: absolute;
+  right: 11px;
+  color: #8b988e;
+  font-size: 10px;
+  font-weight: 600;
+  pointer-events: none;
+}
+.tool-result-panel {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 18px;
+  padding: 18px;
+  border: 1px solid #dce9dc;
+  border-radius: 13px;
+  background: #f4f8f2;
+}
+.tool-result-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+}
+.tool-result-main small { color: #718174; font-size: 11px; }
+.tool-result-main strong {
+  color: #244e33;
+  font-size: clamp(24px, 4vw, 34px);
+  font-weight: 800;
+  line-height: 1.12;
+  font-variant-numeric: tabular-nums;
+}
+.tool-result-main span { color: #5e7262; font-size: 11px; }
+.tool-result-details {
+  min-width: 150px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 9px;
+  padding-left: 16px;
+  border-left: 1px solid #dce7dc;
+}
+.tool-result-details > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: #728176;
+  font-size: 10px;
+}
+.tool-result-details strong { color: #3d5e47; font-size: 11px; font-variant-numeric: tabular-nums; }
+.tool-empty-result {
+  padding: 14px 16px;
+  border: 1px dashed #d7e1d7;
+  border-radius: 11px;
+  background: #fafcf9;
+}
+.tool-empty-result strong { color: #4a6251; font-size: 12px; }
+.tool-empty-result p {
+  margin: 4px 0 0;
+  color: #7d8b81;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.tool-hint {
+  margin: 0;
+  color: #7b897f;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+
+@media (max-width: 650px) {
+  .tool-window[data-tool-id="kitchen-tools-workspace"] {
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh;
+    height: 100dvh;
+    max-height: 100dvh;
+    border: 0;
+    border-radius: 0;
+  }
+  .tool-window[data-tool-id="kitchen-tools-workspace"] .tool-window-titlebar {
+    min-height: 58px;
+    padding: max(8px, env(safe-area-inset-top)) 12px 8px;
+    cursor: default;
+    touch-action: auto;
+  }
+  .tool-window-back {
+    display: inline-flex;
+    min-height: 40px;
+  }
+  .tool-window-titlebar > strong {
+    flex: 1;
+    font-size: 12px;
+  }
+  .tool-window-actions button:first-child { display: none; }
+  .tool-window-actions button:last-child {
+    width: 40px;
+    height: 40px;
+    font-size: 23px;
+  }
+  .tool-window-body {
+    flex: 1;
+    padding: 12px 12px max(18px, env(safe-area-inset-bottom));
+  }
+  .tool-mode-switcher {
+    position: sticky;
+    top: -12px;
+    z-index: 3;
+    margin: -2px -2px 0;
+    padding: 2px 2px 9px;
+    background: #fff;
+  }
+  .tool-mode-button {
+    min-width: 72px;
+    min-height: 58px;
+    font-size: 9px;
+  }
+  .tool-calc { gap: 13px; }
+  .tool-calc-intro { gap: 10px; }
+  .tool-calc-icon {
+    width: 42px;
+    height: 42px;
+    flex-basis: 42px;
+    border-radius: 12px;
+    font-size: 21px;
+  }
+  .tool-calc-intro h2 { font-size: 18px; }
+  .tool-calc-intro p:last-child { font-size: 11px; }
+  .tool-input-grid,
+  .tool-conversion-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .tool-field { font-size: 10px; }
+  .tool-field > input,
+  .tool-field > select,
+  .tool-input-with-unit input {
+    min-height: 45px;
+    font-size: 16px;
+  }
+  .tool-result-panel {
+    flex-direction: column;
+    gap: 13px;
+    padding: 15px;
+  }
+  .tool-result-details {
+    min-width: 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    gap: 14px;
+    padding: 10px 0 0;
+    border-top: 1px solid #dce7dc;
+    border-left: 0;
+  }
+  .tool-empty-result { padding: 12px; }
+  .tool-hint { font-size: 10px; }
+}
+
+@media (max-width: 380px) {
+  .tool-window-back { padding: 4px 7px; }
+  .tool-window-titlebar > strong { font-size: 11px; }
+  .tool-input-grid,
+  .tool-conversion-grid { grid-template-columns: minmax(0, 1fr); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tool-mode-button { transition: none; }
+}
+
+
+/* Portal layers live directly under body, outside transformed/fixed navigation shells. */
+.tools-launcher-menu-portal {
+  position: fixed;
+  right: auto;
+  z-index: 2300;
+}
+
+@media (max-width: 650px) {
+  .tools-launcher-menu-portal {
+    inset: 0 !important;
+    top: 0 !important;
+    right: 0 !important;
+    bottom: 0 !important;
+    left: 0 !important;
+  }
+}

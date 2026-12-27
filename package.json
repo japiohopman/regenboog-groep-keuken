@@ -7,7 +7,8 @@
     "dev": "npm run weather:fetch && vite",
     "build": "npm run weather:fetch && tsc --noEmit && vite build",
     "preview": "vite preview",
-    "weather:fetch": "node --env-file-if-exists=.env.local scripts/fetch-weather.mjs"
+    "weather:fetch": "node --env-file-if-exists=.env.local scripts/fetch-weather.mjs",
+    "test": "node --experimental-strip-types --test"
   },
   "dependencies": {
     "@vitejs/plugin-react": "^5.0.0",
