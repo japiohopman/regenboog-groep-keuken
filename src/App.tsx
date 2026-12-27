@@ -474,6 +474,13 @@ function App() {
   }, [launcherOpen]);
 
   useEffect(() => {
+    if (!activeWidget || !window.matchMedia("(max-width: 650px)").matches) return;
+    const previousBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previousBodyOverflow; };
+  }, [activeWidget]);
+
+  useEffect(() => {
     if (!activeWidget) return;
     function handleEscape(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
@@ -813,9 +820,11 @@ function App() {
       </div>
       {minimizedWidgets.length > 0 && (
         <div className="minimized-tools-bar" aria-label="Geminimaliseerde hulpmiddelen">
-          <button type="button" onClick={() => restoreWidget(activeWidget ?? "calculator")}>
-            <span aria-hidden="true">▱</span>{activeWidget ? getKitchenTool(activeWidget).label : "Hulpmiddel"}
-          </button>
+          {minimizedWidgets.map((id) => (
+            <button type="button" key={id} onClick={() => restoreWidget(id)}>
+              <span aria-hidden="true">▱</span>{getKitchenTool(id).label}
+            </button>
+          ))}
         </div>
       )}
     </div>
