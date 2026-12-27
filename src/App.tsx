@@ -139,6 +139,108 @@ function normalizeAppState(value: AppState): AppState {
   return { settings, periods, activePeriodId, days: [...periodDays, ...orphanDays] };
 }
 
+const WORKWEEK_MENU_MIGRATION_KEY = "regenbooggroep-keukenplanner-workweek-2026-12-28-v1";
+
+function migrateCurrentWorkweekPlan(value: AppState): AppState {
+  try {
+    if (localStorage.getItem(WORKWEEK_MENU_MIGRATION_KEY) === "done") return value;
+
+    const activeDates = new Set(
+      value.days.filter((day) => day.periodId === value.activePeriodId).map((day) => day.date),
+    );
+    if (!activeDates.has("2026-12-28") || !activeDates.has("2026-12-29")) return value;
+
+    const replacements: Record<string, {
+      previousMenu: string;
+      menu: string;
+      usesRice: boolean;
+      status: "idee" | "bevestigd";
+    }> = {
+      "2026-12-28": {
+        previousMenu: "Hachee met aardappelpuree en rode kool",
+        menu: "Vega zuurkool met bataat, jus en komkommer in zuur",
+        usesRice: false,
+        status: "bevestigd",
+      },
+      "2026-12-29": {
+        previousMenu: "Kip-kerrie met rijst en groenten",
+        menu: "Moksi alesi met Surinaamse kipdijen",
+        usesRice: true,
+        status: "bevestigd",
+      },
+      "2026-12-30": {
+        previousMenu: "Aardappel-preischotel met gehakt",
+        menu: "Nog in te vullen",
+        usesRice: false,
+        status: "idee",
+      },
+      "2026-12-31": {
+        previousMenu: "Hutspot met gehaktbal en jus",
+        menu: "Nog in te vullen",
+        usesRice: false,
+        status: "idee",
+      },
+      "2027-01-01": {
+        previousMenu: "Chili con carne met rijst",
+        menu: "Nog in te vullen",
+        usesRice: false,
+        status: "idee",
+      },
+      "2027-01-02": {
+        previousMenu: "Gehaktballen in jus met aardappelen en sperziebonen",
+        menu: "Nog in te vullen",
+        usesRice: false,
+        status: "idee",
+      },
+      "2027-01-03": {
+        previousMenu: "Erwtensoep – maaltijdsoep",
+        menu: "Nog in te vullen",
+        usesRice: false,
+        status: "idee",
+      },
+      "2027-01-04": {
+        previousMenu: "Pasta met tomaten-groentesaus en kip",
+        menu: "Nog in te vullen",
+        usesRice: false,
+        status: "idee",
+      },
+    };
+
+    let changed = false;
+    const days = value.days.map((day) => {
+      const replacement = replacements[day.date];
+      if (day.periodId !== value.activePeriodId || !replacement || day.menu !== replacement.previousMenu) {
+        return day;
+      }
+
+      changed = true;
+      const previousIngredients = day.ingredients.length > 0
+        ? day.ingredients.map((ingredient) =>
+            `${ingredient.name} (${ingredient.gramsPerPerson} g p.p., ${ingredient.scope})`,
+          ).join("; ")
+        : "";
+      const note = previousIngredients
+        ? [day.note, `Oude ingrediënten van het eerdere menu ter referentie: ${previousIngredients}. Controleer en vul de ingrediënten voor het nieuwe menu opnieuw in.`]
+            .filter(Boolean).join("\n\n")
+        : day.note;
+
+      return {
+        ...day,
+        menu: replacement.menu,
+        usesRice: replacement.usesRice,
+        status: replacement.status,
+        ingredients: [],
+        note,
+      };
+    });
+
+    localStorage.setItem(WORKWEEK_MENU_MIGRATION_KEY, "done");
+    return changed ? { ...value, days } : value;
+  } catch {
+    return value;
+  }
+}
+
 function loadState(): AppState {
   try {
     const stored = localStorage.getItem(STORAGE_KEY);
@@ -156,7 +258,7 @@ function loadState(): AppState {
           return { ...day, prepTasks: [...missingTasks, ...(day.prepTasks ?? [])] };
         });
         delete parsed.settings.scenario;
-        return normalizeAppState(parsed);
+        return migrateCurrentWorkweekPlan(normalizeAppState(parsed));
       }
     }
   } catch {
@@ -207,6 +309,13 @@ function getWeekDateKeys(value: string): string[] {
   });
 }
 
+function getWorkweekFocusDate(value: string): string {
+  const focus = new Date(value + "T12:00:00");
+  if (focus.getDay() === 6) focus.setDate(focus.getDate() + 2);
+  if (focus.getDay() === 0) focus.setDate(focus.getDate() + 1);
+  return dateKey(focus);
+}
+
 function getMonthDateKeys(value: string): string[] {
   const selected = new Date(value + "T12:00:00");
   const first = new Date(selected.getFullYear(), selected.getMonth(), 1, 12);
@@ -227,7 +336,7 @@ function PlannerDateLabel({ date, view }: { date: string; view: PlannerView }) {
   if (view === "week") {
     const week = getWeekDateKeys(date);
     const start = new Date(week[0] + "T12:00:00");
-    const end = new Date(week[6] + "T12:00:00");
+    const end = new Date(week[4] + "T12:00:00");
     return <>{start.toLocaleDateString("nl-NL", { day: "numeric", month: "short" })} – {end.toLocaleDateString("nl-NL", { day: "numeric", month: "short", year: "numeric" })}</>;
   }
   return <>{selected.toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long", year: "numeric" })}</>;
@@ -263,7 +372,10 @@ function App() {
   const [plannerDate, setPlannerDate] = useState(() => {
     const initialPeriod = data.periods.find((period) => period.id === data.activePeriodId) ?? data.periods[0];
     const initialDays = data.days.filter((day) => day.periodId === initialPeriod.id);
-    return initialDays.some((day) => day.date === todayKey) ? todayKey : selectedDate;
+    const workweekFocusDate = getWorkweekFocusDate(todayKey);
+    return initialDays.some((day) => day.date === workweekFocusDate)
+      ? workweekFocusDate
+      : initialDays.some((day) => day.date === todayKey) ? todayKey : selectedDate;
   });
   const [newIngredient, setNewIngredient] = useState({
     name: "", category: "Overig", gramsPerPerson: 0, scope: "regular" as IngredientScope,
@@ -280,7 +392,12 @@ function App() {
       ?? activeDays[0]?.date
       ?? todayKey;
     setSelectedDate(nextDate);
-    setPlannerDate(todayKey >= activePeriod.startDate && todayKey < activePeriod.endDate ? todayKey : nextDate);
+    const workweekFocusDate = getWorkweekFocusDate(todayKey);
+    setPlannerDate(
+      workweekFocusDate >= activePeriod.startDate && workweekFocusDate < activePeriod.endDate
+        ? workweekFocusDate
+        : todayKey >= activePeriod.startDate && todayKey < activePeriod.endDate ? todayKey : nextDate,
+    );
   }, [activePeriodId]);
 
   const selectedDay = activeDays.find((day) => day.date === selectedDate) ?? activeDays[0];
@@ -786,6 +903,7 @@ function Planning({
     : null;
   const frostPrepWarning = selectedWednesdayWarning ?? todayWednesdayWarning;
   const weekDates = getWeekDateKeys(calendarDate);
+  const workweekDates = weekDates.slice(0, 5);
   const monthDates = getMonthDateKeys(calendarDate);
   const calendarMonth = new Date(calendarDate + "T12:00:00");
   const monthNumber = calendarMonth.getMonth();
@@ -800,11 +918,11 @@ function Planning({
     if (days.some((day) => day.date === date)) onSelect(date);
   }
 
-  const [calendarView, setCalendarView] = useState<PlannerView>("day");
+  const [calendarView, setCalendarView] = useState<PlannerView>("week");
   const exportDays = calendarView === "day"
     ? (selectedDay ? [selectedDay] : [])
     : calendarView === "week"
-      ? days.filter((day) => weekDates.includes(day.date))
+      ? days.filter((day) => workweekDates.includes(day.date))
       : days.filter((day) => {
         const plannedDate = new Date(day.date + "T12:00:00");
         return plannedDate.getMonth() === monthNumber && plannedDate.getFullYear() === monthYear;
@@ -812,7 +930,7 @@ function Planning({
   const plannerPeriodLabel = calendarView === "day"
     ? formatDate(calendarDate, { weekday: "long", day: "numeric", month: "long", year: "numeric" })
     : calendarView === "week"
-      ? `Week ${formatDate(weekDates[0], { day: "numeric", month: "short" })} t/m ${formatDate(weekDates[6], { day: "numeric", month: "long", year: "numeric" })}`
+      ? `Werkweek ${formatDate(workweekDates[0], { day: "numeric", month: "short" })} t/m ${formatDate(workweekDates[4], { day: "numeric", month: "long", year: "numeric" })}`
       : new Date(calendarDate + "T12:00:00").toLocaleDateString("nl-NL", { month: "long", year: "numeric" });
 
   function exportPlannerCsv() {
@@ -854,7 +972,7 @@ function Planning({
     const suffix = calendarView === "month"
       ? calendarDate.slice(0, 7)
       : calendarView === "week"
-        ? `${weekDates[0]}-t-m-${weekDates[6]}`
+        ? `${workweekDates[0]}-t-m-${workweekDates[4]}`
         : calendarDate;
     downloadCsvFile(`keukenplanner-${calendarView}-${suffix}.csv`, rows);
   }
@@ -874,8 +992,9 @@ function Planning({
 
   function goToToday() {
     const today = dateKey(new Date());
-    onCalendarDateChange(today);
-    if (days.some((day) => day.date === today)) onSelect(today);
+    const focusDate = calendarView === "week" ? getWorkweekFocusDate(today) : today;
+    onCalendarDateChange(focusDate);
+    if (days.some((day) => day.date === focusDate)) onSelect(focusDate);
   }
 
   return (
@@ -936,26 +1055,43 @@ function Planning({
             </>
           ) : calendarView === "week" ? (
             <>
-              <div className="section-heading"><h3>Weekoverzicht</h3><span className="count-badge">{weekDates.length} dagen</span></div>
-              <div className="calendar-scroll">
-                <div className="week-calendar-grid">
-                {weekDates.map((date) => {
+              <div className="section-heading"><h3>Werkweekagenda</h3><span className="count-badge">5 werkdagen</span></div>
+              <div className="workweek-agenda">
+                {workweekDates.map((date) => {
                   const day = days.find((item) => item.date === date);
                   const parsed = new Date(date + "T12:00:00");
+                  const dayCounts = day ? peopleForDay(day, settings, frostDates) : null;
+                  const completedTasks = day?.prepTasks.filter((task) => task.done).length ?? 0;
+                  const taskTotal = day?.prepTasks.length ?? 0;
+                  const menuLabel = !day ? "Buiten planningsperiode"
+                    : day.menu === "Nog in te vullen" ? "Menu nog in te vullen" : day.menu;
+
                   return (
                     <button key={date} type="button"
-                      aria-label={`${parsed.toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" })}${day ? `: ${day.menu}` : ": buiten de actieve planningsperiode"}`}
-                      className={`week-calendar-day${day ? " has-plan" : " outside-period"}${calendarDate === date ? " selected" : ""}`}
+                      aria-label={`${parsed.toLocaleDateString("nl-NL", { weekday: "long", day: "numeric", month: "long" })}: ${menuLabel}`}
+                      className={`workweek-agenda-day${day ? " in-period" : " outside-period"}${day && day.menu !== "Nog in te vullen" ? " has-menu" : ""}${calendarDate === date ? " selected" : ""}`}
                       onClick={() => chooseCalendarDate(date)}>
-                      <span>{parsed.toLocaleDateString("nl-NL", { weekday: "short" })}</span>
-                      <strong>{parsed.getDate()}</strong>
-                      <small>{day ? (day.menu === "Nog in te vullen" ? "Nog in te vullen" : day.menu) : "Buiten periode"}</small>
-                      {day && day.prepTasks.length > 0 ? <small className="calendar-day-meta">{day.prepTasks.filter((task) => !task.done).length} open van {day.prepTasks.length} voorbereidingstaken</small> : null}
-                      {day && frostDates.includes(date) ? <i aria-label="Vorstverwachting">❄</i> : null}
+                      <span className="workweek-agenda-date">
+                        <strong>{parsed.getDate()}</strong>
+                        <small>{parsed.toLocaleDateString("nl-NL", { weekday: "short", month: "short" })}</small>
+                      </span>
+                      <span className="workweek-agenda-copy">
+                        <strong className="workweek-agenda-title">{menuLabel}</strong>
+                        <small>{day ? `${day.weekday} · ${day.mealType === "maaltijdsoep" ? "Maaltijdsoep" : "Daghap"}` : "Geen dagplanning beschikbaar"}</small>
+                        {day?.separateMenu ? <small>Aparte maaltijd: {day.separateMenu}</small> : null}
+                        <span className="workweek-agenda-tags">
+                          {day ? <span className={day.status === "bevestigd" ? "agenda-tag confirmed" : "agenda-tag"}>{day.status === "bevestigd" ? "Menu bevestigd" : "Voorstel"}</span> : <span className="agenda-tag">Buiten periode</span>}
+                          {day && taskTotal > 0 ? <span className="agenda-tag">MEP {completedTasks}/{taskTotal}</span> : null}
+                          {frostDates.includes(date) ? <span className="agenda-tag frost">❄ Vorst</span> : null}
+                        </span>
+                      </span>
+                      <span className="workweek-agenda-portions">
+                        <strong>{dayCounts ? dayCounts.total : "—"}</strong>
+                        <small>{dayCounts ? "porties" : ""}</small>
+                      </span>
                     </button>
                   );
                 })}
-                </div>
               </div>
             </>
           ) : (

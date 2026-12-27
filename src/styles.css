@@ -786,6 +786,146 @@ h1 { margin-bottom:8px; font-size:clamp(26px,3vw,36px); font-weight:800; }
   cursor: default;
 }
 
+.workweek-agenda {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.workweek-agenda-day {
+  width: 100%;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr) 74px;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border: 1px solid #e6ece5;
+  border-radius: 11px;
+  background: #fff;
+  color: var(--ink);
+  text-align: left;
+  transition: border-color .15s ease, background .15s ease, box-shadow .15s ease;
+}
+
+.workweek-agenda-day.in-period {
+  cursor: pointer;
+}
+
+.workweek-agenda-day.has-menu {
+  border-color: #dce8dc;
+  background: #f8fbf6;
+}
+
+.workweek-agenda-day:hover {
+  border-color: #b7cfba;
+  background: #f4f8f2;
+}
+
+.workweek-agenda-day.selected {
+  border-color: #83aa8b;
+  background: #eaf3e9;
+  box-shadow: inset 0 0 0 1px #83aa8b;
+}
+
+.workweek-agenda-day.outside-period {
+  border-style: dashed;
+  color: #929e95;
+}
+
+.workweek-agenda-date {
+  min-height: 54px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9px;
+  background: #eef3ed;
+}
+
+.workweek-agenda-date strong {
+  color: #3d604d;
+  font: 800 21px Manrope, sans-serif;
+  line-height: 1.1;
+}
+
+.workweek-agenda-date small {
+  margin-top: 3px;
+  color: #78877d;
+  font-size: 10px;
+  text-transform: capitalize;
+}
+
+.workweek-agenda-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.workweek-agenda-title {
+  max-width: 100%;
+  overflow: hidden;
+  color: #31483a;
+  font-size: 12px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+}
+
+.workweek-agenda-copy > small {
+  color: #78877d;
+  font-size: 10px;
+  line-height: 1.35;
+}
+
+.workweek-agenda-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.agenda-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: #edf1ed;
+  color: #65756a;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.agenda-tag.confirmed {
+  background: #e4f1e4;
+  color: #3f7049;
+}
+
+.agenda-tag.frost {
+  background: #eaf3f8;
+  color: #537b91;
+}
+
+.workweek-agenda-portions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  white-space: nowrap;
+}
+
+.workweek-agenda-portions strong {
+  color: #3e604c;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.workweek-agenda-portions small {
+  color: #849087;
+  font-size: 9px;
+}
+
 .week-calendar-day i,
 .month-calendar-day i {
   position: absolute;
@@ -986,6 +1126,24 @@ h1 { margin-bottom:8px; font-size:clamp(26px,3vw,36px); font-weight:800; }
 
   .week-calendar-grid {
     min-width: 560px;
+  }
+
+  .workweek-agenda-day {
+    grid-template-columns: 48px minmax(0, 1fr) 55px;
+    gap: 8px;
+    padding: 9px;
+  }
+
+  .workweek-agenda-date {
+    min-height: 48px;
+  }
+
+  .workweek-agenda-date strong {
+    font-size: 18px;
+  }
+
+  .workweek-agenda-title {
+    font-size: 11px;
   }
 
   .month-calendar-weekdays,
@@ -1861,4 +2019,29 @@ h1 { margin-bottom:8px; font-size:clamp(26px,3vw,36px); font-weight:800; }
 }
 .month-calendar-day > .calendar-day-meta {
   margin-top: -2px;
+}
+
+
+@media (max-width: 650px) {
+  .workweek-agenda-day {
+    grid-template-columns: 42px minmax(0, 1fr) 45px;
+    gap: 7px;
+    padding: 8px;
+  }
+
+  .workweek-agenda-date {
+    min-height: 44px;
+  }
+
+  .workweek-agenda-date strong {
+    font-size: 17px;
+  }
+
+  .workweek-agenda-title {
+    font-size: 10px;
+  }
+
+  .workweek-agenda-portions strong {
+    font-size: 12px;
+  }
 }

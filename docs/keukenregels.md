@@ -2,7 +2,7 @@
 
 ## Periode
 
-De winteropvang loopt jaarlijks van **1 december t/m 31 maart**. De opvang sluit op **1 april**; die datum is de exclusieve eindgrens van de planning. De eerste ingevulde voorbeeldmenu's lopen van vrijdag 25 december 2026 t/m maandag 4 januari 2027. De planner bevat de volledige opvangperiode en kan ook andere start- en sluitingsdatums aan.
+De winteropvang loopt jaarlijks van **1 december t/m 31 maart**. De opvang sluit op **1 april**; die datum is de exclusieve eindgrens van de planning. De eerste voorbeeldperiode is vervangen door de actuele werkweekplanning van maandag 28 december 2026 t/m vrijdag 1 januari 2027. De winteropvangkalender blijft de volledige periode tonen; nog niet ingevulde dagen blijven beschikbaar om later te plannen. De planner bevat de volledige opvangperiode en kan ook andere start- en sluitingsdatums aan.
 
 ## Bezetting en productiemarge
 
@@ -50,7 +50,7 @@ De aparte groep wordt op zaterdag automatisch op nul gezet. Voor deze planning z
 
 Zondag 27 december staat als werkplanning op Harira met linzen, kikkererwten, Turks brood en yoghurt-tahindip voor circa 110 personen. Richtopbrengst: 55 liter afgewerkte soep (500 ml p.p.). Voor Turks brood zijn 28 grote broden het rekenkundige minimum bij vier stukken per brood; 29 geeft een kleine marge. Voor de dip is 8 kg yoghurt een ruime startinschatting; 10 kg is ook mogelijk. Zie de actuele werkversie en open verpakkingsvragen in docs/recepten-kerstperiode.md.
 
-Zondag 3 januari is een tweede maaltijdsoepdag; de soepkeuze is in de app voorlopig als voorstel opgenomen en kan worden aangepast.
+Voor zondag 3 januari is in de actuele werkplanning nog geen maaltijd ingepland.
 
 ## Vaste Sligro-bestelcyclus
 
