@@ -345,6 +345,10 @@ function PlannerDateLabel({ date, view }: { date: string; view: PlannerView }) {
 function PagesPlannerApp() {
   const [data, setData] = useState<AppState>(loadState);
 
+  useEffect(() => {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  }, [data]);
+
   return <PlannerWorkspace data={data} setData={setData} />;
 }
 
@@ -828,10 +832,6 @@ function PlannerWorkspace({ data, setData }: {
     name: "", category: "Overig", gramsPerPerson: 0, scope: "regular" as IngredientScope,
   });
   const [newTask, setNewTask] = useState("");
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
-  }, [data]);
 
   useEffect(() => {
     const nextDate = activeDays.find((day) => day.date >= todayKey && day.menu !== "Nog in te vullen")?.date
