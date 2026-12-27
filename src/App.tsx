@@ -435,6 +435,15 @@ function App() {
   }
 
   useEffect(() => {
+    if (!launcherOpen) return;
+    function handleLauncherEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setLauncherOpen(false);
+    }
+    window.addEventListener("keydown", handleLauncherEscape);
+    return () => window.removeEventListener("keydown", handleLauncherEscape);
+  }, [launcherOpen]);
+
+  useEffect(() => {
     if (!activeWidget) return;
     function handleEscape(event: KeyboardEvent) {
       if (event.key !== "Escape") return;
@@ -654,18 +663,22 @@ function App() {
                 </button>
                 {launcherOpen && (
                   <div className="tools-launcher-menu" role="menu" aria-label="Keukenhulpmiddelen">
-                    <p className="tools-launcher-heading">Hulpmiddelen</p>
-                    <button type="button" role="menuitem" onClick={() => openWidget("calculator")}>
-                      <span aria-hidden="true">＋</span><span><strong>Rekenmachine</strong><small>Reken snel iets uit</small></span>
+                    <div className="tools-launcher-menu-heading">
+                      <p className="tools-launcher-heading">Hulpmiddelen</p>
+                      <button type="button" className="tools-launcher-close"
+                        onClick={() => setLauncherOpen(false)} aria-label="Tools sluiten">×</button>
+                    </div>
+                    <button type="button" className="tool-launcher-item" role="menuitem" onClick={() => openWidget("calculator")}>
+                      <span aria-hidden="true">＋</span><span><strong>Rekenmachine</strong><small>Gewoon rekenen</small></span>
                     </button>
-                    <button type="button" role="menuitem" onClick={() => openWidget("portions")}>
-                      <span aria-hidden="true">⚖</span><span><strong>Portiecalculator</strong><small>Bezetting, porties en rijstnorm</small></span>
+                    <button type="button" className="tool-launcher-item" role="menuitem" onClick={() => openWidget("portions")}>
+                      <span aria-hidden="true">⚖</span><span><strong>Porties & hoeveelheden</strong><small>Personen, porties en rijstnorm</small></span>
                     </button>
-                    <button type="button" role="menuitem" onClick={() => openWidget("capacity")}>
-                      <span aria-hidden="true">▥</span><span><strong>Bezetting & capaciteit</strong><small>Vaste keukenuitgangspunten</small></span>
+                    <button type="button" className="tool-launcher-item" role="menuitem" onClick={() => openWidget("capacity")}>
+                      <span aria-hidden="true">▥</span><span><strong>Bezetting & capaciteit</strong><small>Keukenuitgangspunten</small></span>
                     </button>
                     <div className="tools-launcher-divider" />
-                    <button type="button" role="menuitem" onClick={() => { setTab("tools"); setLauncherOpen(false); }}>
+                    <button type="button" className="tool-launcher-item tool-launcher-item-backup" role="menuitem" onClick={() => { setTab("tools"); setLauncherOpen(false); }}>
                       <span aria-hidden="true">↗</span><span><strong>Back-upbeheer</strong><small>Planning downloaden of terugzetten</small></span>
                     </button>
                   </div>
