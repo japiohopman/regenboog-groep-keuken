@@ -97,3 +97,20 @@ De vaste afspraken staan in [keukenregels.md](keukenregels.md). Belangrijk onder
 - [#28 — Gedeelde dagplanning in Cloudflare D1](https://github.com/japiohopman/regenboog-groep-keuken/issues/28)
 - [#1 — Receptenbibliotheek, bestelrondes en gedeelde opslag](https://github.com/japiohopman/regenboog-groep-keuken/issues/1)
 - [#8 — Seizoenen en hergebruik](https://github.com/japiohopman/regenboog-groep-keuken/issues/8)
+
+
+## Actuele implementatiestatus (27 december 2026)
+
+De feature-branch `feature/issue-28-cloudflare-d1-foundation` bevat inmiddels:
+- Cloudflare Worker + Workers Static Assets configuratie, met dezelfde origin voor frontend en API.
+- PIN-/sessie-API en server-side D1 lees-/schrijf-endpoints.
+- Revisiecontrole voor writes; HTTP 409 bij gelijktijdige wijzigingen.
+- Cloud UI met PIN-scherm, eenmalige JSON-backupimport bij een lege database en handmatige conflictkeuze.
+- Automatisch verversen op focus en elke 30 seconden; wijzigingen worden na een korte debounce opgeslagen.
+- Pages-mode blijft de bestaande localStorage-versie gebruiken.
+
+**Nog niet productie-actief:** de remote D1-migratie is nog niet uitgevoerd en de Worker is nog niet gedeployed. De echte D1-database is dus nog leeg. De bestaande GitHub Pages-app blijft de live versie en is niet automatisch met D1 verbonden.
+
+CI controleert nu drie onderdelen: de Pages-build, de Worker-build en het toepassen van de D1-schema-migratie op een lokale testdatabase. Alle drie zijn groen op de huidige feature-branch.
+
+De eerste JSON-import mag alleen plaatsvinden nadat de actuele browserplanning via Back-upbeheer is geëxporteerd. De import vult uitsluitend een lege gedeelde database. Browsergegevens blijven behouden totdat de gedeelde planning afzonderlijk is gecontroleerd.

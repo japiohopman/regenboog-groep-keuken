@@ -31,7 +31,7 @@ Voor de Cloudflare Worker-versie:
 Copy-Item .dev.vars.example .dev.vars
 notepad .dev.vars
 npm.cmd install
-npx cf d1 migrations apply 6910f533-ecb1-4402-9aa8-0dab054ed3c9 --local
+npx npx cf d1 migrations apply 6910f533-ecb1-4402-9aa8-0dab054ed3c9 --local
 npm.cmd run dev
 ```
 
@@ -47,18 +47,18 @@ Gebruik de uitvoer van de eerste run als `APP_SESSION_SECRET` en van de tweede r
 
 De Worker heet `regenboog-keukenplanner` en gebruikt de aparte D1-database met dezelfde naam. De database is met EU-jurisdictie aangemaakt. Buurtboerderij gebruikt een eigen, niet-gedeelde Worker, database en secrets.
 
-De eerste schema-migratie staat in `migrations/0001_initial_schema.sql`. Pas die pas toe op de nieuwe D1-database nadat de basis-API en het schema zijn nagekeken:
+De eerste schema-migratie staat in `migrations/0001_initial_schema.sql`. De migratie is in CI succesvol op een lokale D1-testdatabase toegepast. De echte Cloudflare-database is nog leeg. **Voer de volgende opdracht pas uit wanneer je bewust de productie-database wilt initialiseren.** Zonder `--local` wijzigt deze opdracht de echte Cloudflare D1-database:
 
 ```powershell
-cf d1 migrations apply 6910f533-ecb1-4402-9aa8-0dab054ed3c9
+npx cf d1 migrations apply 6910f533-ecb1-4402-9aa8-0dab054ed3c9
 ```
 
 De Cloudflare Worker gebruikt drie productie-secrets. Stel ze na de eerste Worker-deploy één voor één in via de gemaskeerde CLI-prompts:
 
 ```powershell
 npx cf workers secrets update APP_ACCESS_PIN --worker regenboog-keukenplanner
-cf workers secrets update APP_SESSION_SECRET --worker regenboog-keukenplanner
-cf workers secrets update APP_PIN_LIMITER_SECRET --worker regenboog-keukenplanner
+npx cf workers secrets update APP_SESSION_SECRET --worker regenboog-keukenplanner
+npx cf workers secrets update APP_PIN_LIMITER_SECRET --worker regenboog-keukenplanner
 ```
 
 Gebruik voor deze productiegeheimen dezelfde drie waarden als in je lokale `.dev.vars`, maar typ ze rechtstreeks in de CLI-prompt. Plak ze niet in GitHub of chat.
