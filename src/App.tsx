@@ -792,55 +792,47 @@ function App() {
       </main>
 
       {activeWidget && openWidgets.length > 0 && !minimizedWidgets.includes(activeWidget) && createPortal(
-        <>
-          {activeWidget && openWidgets.length > 0 && !minimizedWidgets.includes(activeWidget) && (
-          <button type="button" className="tool-window-backdrop" aria-label="Hulpmiddel sluiten"
-          onClick={() => closeWidget(activeWidget)} />
-          )}
-          <div className="tool-windows-layer">
-          {activeWidget && openWidgets.length > 0 && !minimizedWidgets.includes(activeWidget) && (
+        <div className="tool-windows-layer">
           <ToolWindow
-          key="kitchen-tools-workspace"
-          id="kitchen-tools-workspace"
-          title={getKitchenTool(activeWidget).label}
-          active
-          onFocus={() => setActiveWidget(activeWidget)}
-          onClose={() => closeWidget(activeWidget)}
-          onMinimize={() => minimizeWidget(activeWidget)}
-          onBackToCatalog={returnToToolsCatalog}
+            key="kitchen-tools-workspace"
+            id="kitchen-tools-workspace"
+            title={getKitchenTool(activeWidget).label}
+            active
+            onFocus={() => setActiveWidget(activeWidget)}
+            onClose={() => closeWidget(activeWidget)}
+            onMinimize={() => minimizeWidget(activeWidget)}
+            onBackToCatalog={returnToToolsCatalog}
           >
-          <ToolModeSelector activeTool={activeWidget} onSelect={switchWidgetMode} />
-          <div className="tool-workspace-content">
-          <div className="tool-mode-pane" hidden={activeWidget !== "calculator"}>
-          <CalculatorWidget active={activeWidget === "calculator"} />
-          </div>
-          <div className="tool-mode-pane" hidden={activeWidget !== "portions"}>
-          <PortionCalculator settings={settings} days={activeDays} frostDates={frostDates}
-          portionTotal={portionTotal} onUpdateSettings={updateSettings} />
-          </div>
-          <div className="tool-mode-pane" hidden={activeWidget !== "rice"}>
-          <ServingNormTool kind="rice" targetServings={selectedDay ? peopleForDay(selectedDay, settings, frostDates).total : 0} />
-          </div>
-          <div className="tool-mode-pane" hidden={activeWidget !== "pasta"}>
-          <ServingNormTool kind="pasta" targetServings={selectedDay ? peopleForDay(selectedDay, settings, frostDates).total : 0} />
-          </div>
-          <div className="tool-mode-pane" hidden={activeWidget !== "potatoes"}>
-          <ServingNormTool kind="potatoes" targetServings={selectedDay ? peopleForDay(selectedDay, settings, frostDates).total : 0} />
-          </div>
-          <div className="tool-mode-pane" hidden={activeWidget !== "units"}>
-          <UnitConverterTool />
-          </div>
-          <div className="tool-mode-pane" hidden={activeWidget !== "cupsToGrams"}>
-          <CupsToGramsTool />
-          </div>
-          <div className="tool-mode-pane" hidden={activeWidget !== "capacity"}>
-          <CapacityOverview settings={settings} />
-          </div>
-          </div>
+            <ToolModeSelector activeTool={activeWidget} onSelect={switchWidgetMode} />
+            <div className="tool-workspace-content">
+              <div className="tool-mode-pane" hidden={activeWidget !== "calculator"}>
+                <CalculatorWidget active={activeWidget === "calculator"} />
+              </div>
+              <div className="tool-mode-pane" hidden={activeWidget !== "portions"}>
+                <PortionCalculator settings={settings} days={activeDays} frostDates={frostDates}
+                  portionTotal={portionTotal} onUpdateSettings={updateSettings} />
+              </div>
+              <div className="tool-mode-pane" hidden={activeWidget !== "rice"}>
+                <ServingNormTool kind="rice" targetServings={selectedDay ? peopleForDay(selectedDay, settings, frostDates).total : 0} />
+              </div>
+              <div className="tool-mode-pane" hidden={activeWidget !== "pasta"}>
+                <ServingNormTool kind="pasta" targetServings={selectedDay ? peopleForDay(selectedDay, settings, frostDates).total : 0} />
+              </div>
+              <div className="tool-mode-pane" hidden={activeWidget !== "potatoes"}>
+                <ServingNormTool kind="potatoes" targetServings={selectedDay ? peopleForDay(selectedDay, settings, frostDates).total : 0} />
+              </div>
+              <div className="tool-mode-pane" hidden={activeWidget !== "units"}>
+                <UnitConverterTool />
+              </div>
+              <div className="tool-mode-pane" hidden={activeWidget !== "cupsToGrams"}>
+                <CupsToGramsTool />
+              </div>
+              <div className="tool-mode-pane" hidden={activeWidget !== "capacity"}>
+                <CapacityOverview settings={settings} />
+              </div>
+            </div>
           </ToolWindow>
-          )}
-          </div>
-        </>,
+        </div>,
         document.body
       )}
       {minimizedWidgets.length > 0 && (
