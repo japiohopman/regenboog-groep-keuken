@@ -1,6 +1,6 @@
 # Iconen — keukenplanner
 
-**Status:** inventaris en aanleverlijst  
+**Status:** vijf navigatie-iconen geïntegreerd; overige iconen staan op de aanleverlijst  
 **Doel:** één herkenbare iconenset voor navigatie, Tools, bestellijst en interface.
 
 ## 1. Waar iconen staan
@@ -34,23 +34,23 @@ De bestaande map hoeft niet opnieuw ingericht te worden. De app kan alle iconen 
 | `zuivel.svg` | Zuivel, kaas en melkproducten | Aanwezig |
 | `example-agenda-icon.svg` | Agenda-/plannericoon als voorbeeld | Aanwezig; nog niet in de zichtbare app gebruikt |
 
-De zeven voedseliconen zijn al gekoppeld via `src/components/CustomIcon.tsx` en `src/lib/shoppingCategories.ts`. Ze worden momenteel gebruikt bij de categorie in de bestellijst.
+De zeven voedseliconen zijn gekoppeld via `src/components/AppIcon.tsx` en `src/lib/shoppingCategories.ts`. Ze worden gebruikt bij de categorie in de bestellijst. Dezelfde centrale component verzorgt nu ook de vijf navigatie-iconen.
 
 Het agenda-voorbeeld zit ook in de centrale mapping, maar wordt nog niet daadwerkelijk getoond. Mogelijk kunnen we dit hergebruiken als Planner-icoon.
 
-## 3. Navigatie-iconen — graag aanleveren
+## 3. Navigatie-iconen — aanwezig en geïntegreerd
 
 Deze vijf iconen verschijnen in de hoofdnav. Dezelfde iconen kunnen ook op dashboard-snelkoppelingen en lege toestanden worden hergebruikt.
 
-| Gewenste bestandsnaam | Betekenis |
-|---|---|
-| `overview.svg` | Overzicht / dashboard |
-| `planner.svg` | Weekplanner / agenda |
-| `shopping-list.svg` | Bestellijst / boodschappen |
-| `mise-en-place.svg` | Taken / voorbereiding / afvinken |
-| `tools.svg` | Keukenhulpmiddelen / gereedschap |
+| Bestand | Betekenis | Status |
+|---|---|---|
+| `overview.svg` | Overzicht / dashboard | Geïntegreerd |
+| `planner.svg` | Weekplanner / agenda | Geïntegreerd |
+| `shopping-list.svg` | Bestellijst / boodschappen | Geïntegreerd |
+| `mise-en-place.svg` | Taken / voorbereiding / afvinken | Geïntegreerd |
+| `tools.svg` | Keukenhulpmiddelen / gereedschap | Geïntegreerd |
 
-**Mogelijk hergebruik:** `example-agenda-icon.svg` kan mogelijk `planner.svg` vervangen. Alleen een nieuw bestand nodig wanneer het voorbeeld niet de gewenste stijl of vorm heeft.
+`example-agenda-icon.svg` blijft als oudere variant in de map staan, maar de app gebruikt nu `planner.svg`. `checklist.svg` is bewust niet gekoppeld: dit is een dubbel van `mise-en-place.svg`.
 
 ## 4. Tools-iconen — graag aanleveren
 
@@ -126,9 +126,10 @@ Je hoeft deze niet aan te leveren om de algemene iconen te vervangen. We kunnen 
 
 ## 8. Professionele implementatie-afspraak
 
-De app gaat toe naar één centrale iconencomponent, bijvoorbeeld `AppIcon`, met vaste namen zoals `overview`, `planner`, `shopping-list`, `calculator` en `rice`.
+De app gebruikt één centrale iconencomponent `AppIcon`, met vaste namen zoals `overview`, `planner`, `shopping-list` en de bestaande voedselcategorieën. De component is getypeerd en koppelt de iconnaam aan precies één SVG-bestand.
 
-- UI-code vraagt een icon aan op naam; componenten bevatten geen losse SVG-paden.
+- UI-code vraagt een icoon aan op naam; componenten bevatten geen losse SVG-paden.
+- De vijf navigatie-iconen worden gebruikt in de hoofdnav, dashboard-snelkoppelingen en passende lege toestanden.
 - De centrale mapping koppelt die naam aan precies één bestand.
 - Hetzelfde icoon wordt hergebruikt op mobiel, desktop, dashboard en lege toestanden.
 - Nieuwe SVG's worden één keer toegevoegd aan de mapping.
@@ -138,7 +139,7 @@ De app gaat toe naar één centrale iconencomponent, bijvoorbeeld `AppIcon`, met
 
 ## 9. Aanlevervolgorde
 
-**Eerst:** de vijf navigatie-iconen en de acht Tools-iconen. Dit maakt het grootste zichtbare deel van de app één samenhangende stijl.
+**Eerstvolgende stap:** de acht specifieke Tools-iconen. De vijf navigatie-iconen zijn inmiddels geïntegreerd.
 
 **Daarna:** de tien ontbrekende bestellijsticonen. De bestaande zeven categorie-iconen blijven behouden, tenzij je ze ook wilt vervangen.
 
