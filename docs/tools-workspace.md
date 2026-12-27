@@ -4,7 +4,7 @@
 
 ## Interaction model
 
-The Tools launcher opens a catalog. On mobile it is a full-screen layer with large, named tool tiles. Selecting a tile opens a full-screen workspace. The **Tools** back control returns to the catalog; the close control returns to the exact underlying planner view. The catalog and workspace lock page scrolling while open and allow their own content to scroll.
+The Tools launcher opens a catalog. On mobile it is a full-screen layer with large, named tool tiles. The catalog and selected workspace are rendered through a React portal directly under `document.body`, outside the fixed navigation and planner layout; fixed-position overlays therefore use the real viewport as their containing area. Selecting a tile opens a full-screen workspace. The **Tools** back control returns to the catalog; the close control returns to the exact underlying planner view. The catalog and workspace lock page scrolling while open and allow their own content to scroll.
 
 On desktop, the launcher is a compact popover. Selecting a tool opens one draggable, minimizable calculator workspace. The mode selector changes the contents of that same workspace; it does not create another window or reset the workspace position.
 
