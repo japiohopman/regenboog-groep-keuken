@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS planner_state (
   active_period_id TEXT,
   revision INTEGER NOT NULL DEFAULT 0 CHECK (revision >= 0),
   updated_at TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now')),
+  write_token TEXT,
   FOREIGN KEY (active_period_id) REFERENCES planning_periods(id)
 );
 
