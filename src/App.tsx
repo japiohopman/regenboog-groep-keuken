@@ -992,8 +992,9 @@ function Planning({
 
   function goToToday() {
     const today = dateKey(new Date());
-    onCalendarDateChange(today);
-    if (days.some((day) => day.date === today)) onSelect(today);
+    const focusDate = calendarView === "week" ? getWorkweekFocusDate(today) : today;
+    onCalendarDateChange(focusDate);
+    if (days.some((day) => day.date === focusDate)) onSelect(focusDate);
   }
 
   return (
