@@ -4,7 +4,7 @@
 
 De planner wordt gebruikt door meerdere medewerkers en apparaten. De huidige live versie is nog een client-side React + TypeScript + Vite-app op GitHub Pages. Planningsperioden en daggegevens staan momenteel in `localStorage` onder `regenbooggroep-keukenplanner-v1`.
 
-**Belangrijk:** browseropslag synchroniseert niet tussen apparaten. Totdat de Cloudflare-migratie is afgerond, is de GitHub Pages-versie dus nog geen gedeelde live database. Gebruik de bestaande JSON-back-up/export om gegevens veilig te bewaren.
+**Belangrijk:** browseropslag synchroniseert niet tussen apparaten. Totdat de Cloudflare-migratie is afgerond, is de GitHub Pages-versie dus nog geen gedeelde live database. Via Tools → Back-upbeheer kun je op elk moment een JSON-export van de actuele browserplanning maken. Je hoeft daarvoor niet al eerder een back-upbestand te hebben aangemaakt.
 
 De gedeelde opslag is vastgelegd in [issue #28](https://github.com/japiohopman/regenboog-groep-keuken/issues/28). De doelarchitectuur is Cloudflare Workers + Workers Static Assets + een eigen Cloudflare D1-database. Dit staat los van de Buurtboerderij-app en haar database.
 
@@ -67,7 +67,7 @@ De eerste migratie staat in `migrations/0001_initial_schema.sql`.
 - Een dagelijkse Cloudflare Cron Trigger voert de opschoning uit. Foreign-key-cascades verwijderen de bijbehorende ingrediënten en taken.
 - Geen HACCP- of voedselveiligheidsregistraties in deze planningsdatabase.
 - Planningperioden, keukeninstellingen en expliciet bewaarde menu-/receptsjablonen blijven behouden.
-- Voor de migratie wordt de bestaande browserplanning eerst geëxporteerd en gecontroleerd geïmporteerd. De lokale gegevens blijven behouden totdat de gedeelde kopie is gecontroleerd en de gebruiker de migratie bevestigt.
+- Voor de migratie wordt op hetzelfde apparaat en in dezelfde browser een verse JSON-export van de actuele browserplanning gemaakt via Tools → Back-upbeheer. Er is geen eerder aangemaakte back-up nodig. De export wordt daarna eenmalig geïmporteerd in de lege D1-database. De lokale gegevens blijven behouden totdat de gedeelde kopie is gecontroleerd.
 - Tests moeten onder meer gelijktijdige edits, retention, import en herstel/back-up afdekken.
 
 ## Migratiefasering
@@ -113,4 +113,4 @@ De feature-branch `feature/issue-28-cloudflare-d1-foundation` bevat inmiddels:
 
 CI controleert nu drie onderdelen: de Pages-build, de Worker-build en het toepassen van de D1-schema-migratie op een lokale testdatabase. Alle drie zijn groen op de huidige feature-branch.
 
-De eerste JSON-import mag alleen plaatsvinden nadat de actuele browserplanning via Back-upbeheer is geëxporteerd. De import vult uitsluitend een lege gedeelde database. Browsergegevens blijven behouden totdat de gedeelde planning afzonderlijk is gecontroleerd.
+De eerste JSON-import mag alleen plaatsvinden nadat de actuele browserplanning via Tools → Back-upbeheer naar een nieuw JSON-bestand is geëxporteerd. Dit bestand wordt ter plekke gemaakt; er hoeft dus geen oude back-up klaar te liggen. De import vult uitsluitend een lege gedeelde database. Browsergegevens blijven behouden totdat de gedeelde planning afzonderlijk is gecontroleerd.
