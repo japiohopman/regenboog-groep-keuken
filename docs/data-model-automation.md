@@ -108,7 +108,8 @@ Receptvarianten voor de reguliere en aparte maaltijd moeten expliciet aan een re
 - Leverancier, naam en actieve status.
 
 **supplier_products**
-- Leveranciersproduct, artikelcode, productnaam, verpakkingsinhoud, verpakkingseenheid, prijs, valuta en actieve status.
+- Leveranciersproduct, artikelcode, productnaam, verpakkingsinhoud, verpakkingseenheid, prijs in gehele minor currency units (voor EUR: eurocenten), valutacode en actieve status.
+- Prijzen worden niet als binaire floating-point eurobedragen opgeslagen. De UI formatteert de minor units naar de juiste valutaweergave.
 - Prijs en verpakkingsinhoud worden niet als vaste eigenschap van het ingrediënt opgeslagen: leveranciers kunnen meerdere producten en verpakkingen voor hetzelfde ingrediënt aanbieden.
 
 **ingredient_supplier_products**
@@ -171,8 +172,8 @@ Dit model vervangt op termijn het huidige patroon waarin ingrediënten direct al
 - Leverancier, besteldatum, verwachte leverdatum, dekkingsperiode en status (concept, gecontroleerd, besteld, ontvangen of geannuleerd).
 
 **order_round_items**
-- Geselecteerd leveranciersproduct, benodigde hoeveelheid, verpakkingsaantal, prijs en berekende kosten.
-- Bewaart een snapshot van productnaam, verpakking en prijs op het moment van het bestelvoorstel/bevestiging.
+- Geselecteerd leveranciersproduct, benodigde hoeveelheid, verpakkingsaantal, prijs in minor units en berekende kosten in minor units.
+- Bewaart een snapshot van productnaam, verpakking, valuta en prijs op het moment van het bestelvoorstel/bevestiging.
 - Herkomst naar de betreffende planning/ingrediënten blijft waar mogelijk navolgbaar.
 
 Een latere prijswijziging bij de leverancier mag een eerder bevestigde bestelronde niet achteraf veranderen.
@@ -187,7 +188,7 @@ De rekenmotor komt in een zelfstandige TypeScript-domeinlaag, los van React, Wor
 4. **IngredientAggregator:** voegt benodigde hoeveelheden van hetzelfde canonieke ingrediënt samen over de geselecteerde kookdagen.
 5. **ProductMatcher:** stelt beschikbare leveranciersproducten voor op basis van de ingrediëntkoppeling.
 6. **PackageCalculator:** rekent benodigde hele verpakkingen uit en toont eventuele overschotten.
-7. **CostCalculator:** berekent zowel verbruikskosten als daadwerkelijke verpakkings-/bestelkosten.
+7. **CostCalculator:** berekent zowel verbruikskosten als daadwerkelijke verpakkings-/bestelkosten. Geldbedragen worden intern in gehele minor units berekend om afrondingsfouten met floating-point eurobedragen te voorkomen.
 8. **OrderRoundBuilder:** groepeert ingrediënten en producten binnen een geconfigureerde bestelronde.
 
 Iedere functie krijgt expliciete invoer en levert een controleerbaar resultaat terug. Bijvoorbeeld: benodigde hoeveelheid, invoernormen, gebruikte conversie, afrondingsregel, prijsbron en eventuele waarschuwingen.
